@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>QR SOUND TEST — สแกน QR แล้วเล่นเสียงทดสอบ</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{
+    --bg:#0B0E11;
+    --panel:#12171C;
+    --panel-2:#171D23;
+    --line:#232B32;
+    --text:#F5F7F8;
+    --text-dim:#7C8B9A;
+    --signal:#00E5A0;
+    --signal-dim:#00E5A033;
+    --amber:#FFB020;
+    --danger:#FF5C5C;
+    --font-display:'Space Grotesk', 'Segoe UI', sans-serif;
+    --font-mono:'JetBrains Mono', 'SF Mono', monospace;
+    --font-body:'Inter', 'Segoe UI', sans-serif;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, #12191f 0%, transparent 45%),
+      radial-gradient(circle at 100% 100%, #0f1a17 0%, transparent 50%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .rail{
+    position:fixed; top:0; bottom:0; width:22px;
+    background-image: repeating-linear-gradient(to bottom, var(--line) 0 2px, transparent 2px 14px);
+    opacity:.5;
+  }
+  .rail.left{left:0;} .rail.right{right:0;}
+
+  .panel{
+    width:100%;
+    max-width:460px;
+    background:linear-gradient(180deg, var(--panel-2), var(--panel));
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:28px 26px 30px;
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,.6);
+    position:relative;
+  }
+  .panel::before{
+    content:"";
+    position:absolute; inset:0;
+    border-radius:18px;
+    padding:1px;
+    background:linear-gradient(160deg, #2a343c, transparent 40%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor; mask-composite:exclude;
+    pointer-events:none;
+  }
+
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:.16em;
+    color:var(--signal);
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:10px;
+  }
+  .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--signal); box-shadow:0 0 8px var(--signal);}
+
+  h1{
+    font-family:var(--font-display);
+    font-size:26px;
+    font-weight:700;
+    letter-spacing:-.01em;
+    margin:0 0 6px;
+  }
+  .sub{
+    color:var(--text-dim);
+    font-size:13.5px;
+    line-height:1.6;
+    margin:0 0 22px;
+  }
+
+  .field-label{
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    letter-spacing:.12em;
+    color:var(--text-dim);
+    margin:20px 0 10px;
+    display:flex;
+    justify-content:space-between;
+  }
+
+  .presets{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+  }
+  .preset{
+    background:#0e1317;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px 12px;
+    text-align:left;
+    color:var(--text);
+    cursor:pointer;
+    font-family:var(--font-body);
+    transition:border-color .15s, background .15s, transform .1s;
+  }
+  .preset:hover{border-color:#37424c;}
+  .preset:active{transform:scale(.98);}
+  .preset.active{
+    border-color:var(--signal);
+    background:linear-gradient(180deg, #0e1c17, #0e1317);
+    box-shadow:0 0 0 1px var(--signal-dim) inset;
+  }
+  .preset .p-name{font-weight:600; font-size:13.5px;}
+  .preset .p-meta{font-family:var(--font-mono); font-size:10.5px; color:var(--text-dim); margin-top:3px;}
+  .preset.active .p-meta{color:var(--signal);}
+
+  input[type=text]{
+    width:100%;
+    background:#0e1317;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px 14px;
+    color:var(--text);
+    font-family:var(--font-mono);
+    font-size:13.5px;
+    outline:none;
+  }
+  input[type=text]:focus{border-color:var(--signal);}
+  input[type=text]::placeholder{color:#4b5860;}
+
+  .btn{
+    width:100%;
+    border:none;
+    border-radius:12px;
+    padding:15px 18px;
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:14.5px;
+    letter-spacing:.02em;
+    cursor:pointer;
+    transition:transform .12s, filter .15s;
+  }
+  .btn:active{transform:scale(.98);}
+  .btn-primary{
+    margin-top:22px;
+    background:linear-gradient(180deg, #00F5AC, #00C98A);
+    color:#04140F;
+  }
+  .btn-primary:hover{filter:brightness(1.06);}
+  .btn-ghost{
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--text-dim);
+    margin-top:10px;
+  }
+  .btn-ghost:hover{color:var(--text); border-color:#37424c;}
+
+  .qr-wrap{
+    display:none;
+    margin-top:22px;
+    background:#0e1317;
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:22px;
+    text-align:center;
+  }
+  .qr-wrap.show{display:block;}
+  #qrcode{display:inline-block; padding:14px; background:#fff; border-radius:10px; line-height:0;}
+  .qr-caption{
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    color:var(--text-dim);
+    margin-top:14px;
+    letter-spacing:.04em;
+    word-break:break-all;
+  }
+  .link-row{
+    display:flex; gap:8px; margin-top:12px;
+  }
+  .link-row input{flex:1; font-size:11px; padding:10px 12px;}
+  .copy-btn{
+    background:#171D23; border:1px solid var(--line); color:var(--text);
+    border-radius:8px; padding:0 14px; font-family:var(--font-mono); font-size:11px; cursor:pointer;
+  }
+  .copy-btn:hover{border-color:var(--signal); color:var(--signal);}
+
+  .note{
+    margin-top:18px;
+    font-size:12px;
+    line-height:1.7;
+    color:var(--text-dim);
+    background:#0e1317;
+    border:1px dashed var(--line);
+    border-radius:10px;
+    padding:12px 14px;
+  }
+  .note b{color:var(--amber); font-weight:600;}
+  .note code{
+    font-family:var(--font-mono); background:#171D23; padding:1px 6px; border-radius:5px; color:var(--signal);
+  }
+
+  /* ---------- PLAYER VIEW ---------- */
+  .player{
+    display:none;
+    text-align:center;
+  }
+  .player.show{display:block;}
+  .player .eyebrow{justify-content:center;}
+  .player h1{font-size:22px;}
+  .player .label{
+    font-family:var(--font-mono);
+    font-size:13px;
+    color:var(--amber);
+    letter-spacing:.06em;
+    margin-bottom:26px;
+  }
+  .tap-target{
+    width:180px; height:180px;
+    margin:10px auto 22px;
+    border-radius:50%;
+    border:2px solid var(--line);
+    background:radial-gradient(circle at 50% 35%, #0e1c17, #0e1317 70%);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    position:relative;
+    transition:transform .12s, border-color .2s;
+  }
+  .tap-target:active{transform:scale(.96);}
+  .tap-target.playing{border-color:var(--signal); box-shadow:0 0 40px -6px var(--signal-dim);}
+  .tap-target .ring{
+    position:absolute; inset:0; border-radius:50%;
+    border:1px solid var(--signal);
+    opacity:0; transform:scale(1);
+  }
+  .tap-target.playing .ring{animation:ripple 1.4s ease-out infinite;}
+  @keyframes ripple{
+    0%{opacity:.6; transform:scale(1);}
+    100%{opacity:0; transform:scale(1.5);}
+  }
+  .tap-icon{font-family:var(--font-display); font-size:14px; color:var(--text-dim); font-weight:600;}
+  .tap-target.playing .tap-icon{color:var(--signal);}
+
+  .bars{
+    display:flex; align-items:flex-end; justify-content:center; gap:4px; height:34px; margin-bottom:20px;
+  }
+  .bars span{
+    width:4px; background:var(--line); border-radius:2px; height:6px;
+    transition:height .1s, background .1s;
+  }
+  .bars.playing span{background:var(--signal);}
+
+  .status{
+    font-family:var(--font-mono); font-size:11px; color:var(--text-dim); letter-spacing:.1em; margin-bottom:6px;
+  }
+
+  @media (max-width:400px){
+    .panel{padding:22px 18px 26px;}
+  }
+</style>
+</head>
+<body>
+<div class="rail left"></div>
+<div class="rail right"></div>
+
+<div class="panel">
+
+  <!-- ============ GENERATOR VIEW ============ -->
+  <div id="generatorView">
+    <div class="eyebrow"><span class="dot"></span>QR SOUND TEST · NO SERVER NEEDED</div>
+    <h1>สร้าง QR สำหรับทดสอบเสียง</h1>
+    <p class="sub">เลือกโทนเสียงทดสอบ → กดสร้าง QR → เอาไปแปะไว้ที่จุดใดก็ได้ เมื่อมีคนสแกนด้วยมือถือ หน้านี้จะเปิดขึ้นและเล่นเสียงที่กำหนดไว้ทันที (ทำงานในเบราว์เซอร์ล้วน ๆ ไม่ต้องมีเซิร์ฟเวอร์เสียง)</p>
+
+    <div class="field-label"><span>เลือกโทนเสียง</span><span>STEP 1</span></div>
+    <div class="presets" id="presetGrid"></div>
+
+    <div class="field-label"><span>ป้ายกำกับ (ไม่บังคับ)</span><span>STEP 2</span></div>
+    <input type="text" id="labelInput" placeholder="เช่น ลำโพงจุดที่ 1 / โต๊ะทางเข้า">
+
+    <button class="btn btn-primary" id="genBtn">สร้าง QR CODE</button>
+
+    <div class="qr-wrap" id="qrWrap">
+      <div id="qrcode"></div>
+      <div class="qr-caption">สแกนด้วยกล้องมือถือ หรือแตะลิงก์ด้านล่างเพื่อทดสอบ</div>
+      <div class="link-row">
+        <input type="text" id="linkOut" readonly>
+        <button class="copy-btn" id="copyBtn">คัดลอก</button>
+      </div>
+      <button class="btn btn-ghost" id="testHereBtn">▶ ทดสอบเล่นเสียงบนเครื่องนี้เลย</button>
+    </div>
+
+    <div class="note">
+      <b>สำคัญ:</b> หน้านี้เป็นไฟล์ HTML เดี่ยว ไม่มี backend — QR จะใช้งานได้จริงกับมือถือเครื่องอื่นก็ต่อเมื่อคุณอัปโหลดไฟล์นี้ขึ้นโฮสต์ที่มี URL สาธารณะก่อน (ฟรีได้ เช่น <code>GitHub Pages</code>, <code>Netlify Drop</code>, <code>Cloudflare Pages</code>, <code>Vercel</code>) แล้วค่อยเปิดหน้านี้จาก URL นั้นเพื่อสร้าง QR — ระบบจะฝัง URL จริงของหน้าให้อัตโนมัติ
+    </div>
+  </div>
+
+  <!-- ============ PLAYER VIEW ============ -->
+  <div id="playerView" class="player">
+    <div class="eyebrow"><span class="dot"></span>QR SOUND TEST</div>
+    <h1>พร้อมเล่นเสียงทดสอบ</h1>
+    <div class="label" id="playerLabel">TONE A — 440Hz</div>
+
+    <div class="tap-target" id="tapTarget">
+      <div class="ring"></div>
+      <div class="tap-icon" id="tapIcon">แตะเพื่อเล่น</div>
+    </div>
+
+    <div class="bars" id="bars"></div>
+    <div class="status" id="statusText">รอการแตะหน้าจอ</div>
+
+    <button class="btn btn-ghost" id="backBtn" style="margin-top:22px;">← กลับไปหน้าสร้าง QR</button>
+  </div>
+
+</div>
+
+<script>
+/* ---------------- Sound presets (pure Web Audio, no files needed) ---------------- */
+const PRESETS = [
+  {id:'tone_a', name:'TONE A', meta:'sine · 440Hz · 1.5s', label:'TONE A — 440Hz'},
+  {id:'tone_b', name:'TONE B', meta:'sine · 880Hz · 1.5s', label:'TONE B — 880Hz'},
+  {id:'chime',  name:'CHIME',  meta:'2-note · ascend',     label:'CHIME — ready sound'},
+  {id:'alert',  name:'ALERT',  meta:'square · 3x beep',    label:'ALERT — attention'},
+  {id:'buzzer', name:'BUZZER', meta:'sawtooth · low',      label:'BUZZER — warning'},
+  {id:'success',name:'SUCCESS',meta:'triad · major',       label:'SUCCESS — confirm'},
+];
+
+let audioCtx = null;
+function getCtx(){
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function tone(ctx, freq, start, dur, type='sine', gain=0.22){
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  g.gain.setValueAtTime(0, ctx.currentTime + start);
+  g.gain.linearRampToValueAtTime(gain, ctx.currentTime + start + 0.02);
+  g.gain.linearRampToValueAtTime(0, ctx.currentTime + start + dur);
+  osc.connect(g).connect(ctx.destination);
+  osc.start(ctx.currentTime + start);
+  osc.stop(ctx.currentTime + start + dur + 0.05);
+}
+
+const SOUND_PLAYERS = {
+  tone_a: (ctx)=>{ tone(ctx,440,0,1.5,'sine'); return 1.6; },
+  tone_b: (ctx)=>{ tone(ctx,880,0,1.5,'sine'); return 1.6; },
+  chime:  (ctx)=>{ tone(ctx,523.25,0,0.5,'sine'); tone(ctx,659.25,0.28,0.7,'sine'); return 1.1; },
+  alert:  (ctx)=>{ [0,0.35,0.7].forEach(t=>tone(ctx,1000,t,0.22,'square',0.16)); return 1.1; },
+  buzzer: (ctx)=>{ tone(ctx,110,0,2.0,'sawtooth',0.18); return 2.1; },
+  success:(ctx)=>{ tone(ctx,523.25,0,0.35,'sine'); tone(ctx,659.25,0.14,0.35,'sine'); tone(ctx,783.99,0.28,0.55,'sine'); return 1.0; },
+};
+
+/* ---------------- Routing: generator vs player ---------------- */
+const params = new URLSearchParams(window.location.search);
+const playId = params.get('play');
+
+if(playId && SOUND_PLAYERS[playId]){
+  showPlayer(playId, params.get('label'));
+} else {
+  showGenerator();
+}
+
+/* ---------------- Generator logic ---------------- */
+function showGenerator(){
+  document.getElementById('generatorView').style.display = 'block';
+  document.getElementById('playerView').classList.remove('show');
+
+  const grid = document.getElementById('presetGrid');
+  let selected = PRESETS[0].id;
+  PRESETS.forEach((p, i)=>{
+    const btn = document.createElement('div');
+    btn.className = 'preset' + (i===0 ? ' active' : '');
+    btn.innerHTML = `<div class="p-name">${p.name}</div><div class="p-meta">${p.meta}</div>`;
+    btn.addEventListener('click', ()=>{
+      selected = p.id;
+      [...grid.children].forEach(c=>c.classList.remove('active'));
+      btn.classList.add('active');
+    });
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('genBtn').addEventListener('click', ()=>{
+    const label = document.getElementById('labelInput').value.trim();
+    const base = window.location.origin + window.location.pathname;
+    const url = new URL(base);
+    url.searchParams.set('play', selected);
+    if(label) url.searchParams.set('label', label);
+
+    const linkOut = document.getElementById('linkOut');
+    linkOut.value = url.toString();
+
+    const qrHolder = document.getElementById('qrcode');
+    qrHolder.innerHTML = '';
+    new QRCode(qrHolder, {
+      text: url.toString(),
+      width: 190,
+      height: 190,
+      colorDark: '#0B0E11',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+
+    document.getElementById('qrWrap').classList.add('show');
+    document.getElementById('testHereBtn').onclick = ()=>{ window.location.href = url.toString(); };
+  });
+
+  document.getElementById('copyBtn').addEventListener('click', ()=>{
+    const linkOut = document.getElementById('linkOut');
+    linkOut.select();
+    navigator.clipboard?.writeText(linkOut.value);
+    const btn = document.getElementById('copyBtn');
+    const old = btn.textContent;
+    btn.textContent = 'คัดลอกแล้ว';
+    setTimeout(()=>btn.textContent = old, 1200);
+  });
+}
+
+/* ---------------- Player logic ---------------- */
+function showPlayer(id, label){
+  document.getElementById('generatorView').style.display = 'none';
+  document.getElementById('playerView').classList.add('show');
+
+  const preset = PRESETS.find(p=>p.id===id);
+  document.getElementById('playerLabel').textContent = label ? decodeURIComponent(label) : preset.label;
+
+  const bars = document.getElementById('bars');
+  for(let i=0;i<14;i++){
+    const s = document.createElement('span');
+    bars.appendChild(s);
+  }
+
+  const tapTarget = document.getElementById('tapTarget');
+  const tapIcon = document.getElementById('tapIcon');
+  const statusText = document.getElementById('statusText');
+  let playing = false;
+  let animFrame;
+
+  function animateBars(duration){
+    const start = performance.now();
+    const spans = bars.querySelectorAll('span');
+    bars.classList.add('playing');
+    function frame(now){
+      const t = (now - start) / (duration*1000);
+      if(t >= 1){
+        spans.forEach(s=>s.style.height='6px');
+        bars.classList.remove('playing');
+        return;
+      }
+      spans.forEach((s,i)=>{
+        const h = 6 + Math.abs(Math.sin(t*10 + i*0.6)) * 26;
+        s.style.height = h + 'px';
+      });
+      animFrame = requestAnimationFrame(frame);
+    }
+    animFrame = requestAnimationFrame(frame);
+  }
+
+  tapTarget.addEventListener('click', ()=>{
+    if(playing) return;
+    playing = true;
+    tapTarget.classList.add('playing');
+    tapIcon.textContent = 'กำลังเล่น';
+    statusText.textContent = 'PLAYING · ' + preset.name;
+
+    const ctx = getCtx();
+    const duration = SOUND_PLAYERS[id](ctx);
+    animateBars(duration);
+
+    setTimeout(()=>{
+      playing = false;
+      tapTarget.classList.remove('playing');
+      tapIcon.textContent = 'แตะเพื่อเล่นอีกครั้ง';
+      statusText.textContent = 'เล่นจบแล้ว · แตะเพื่อทดสอบซ้ำ';
+    }, duration*1000);
+  });
+
+  document.getElementById('backBtn').addEventListener('click', ()=>{
+    const base = window.location.origin + window.location.pathname;
+    window.location.href = base;
+  });
+}
+</script>
+</body>
+</html>
