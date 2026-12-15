@@ -19,6 +19,7 @@
   let mode = '3d';
   let activeCategory = 'ALL';
   let selectedId = '';
+  let focusedId = '';
   let lastTap = { id: '', time: 0 };
   let seen = new Set();
   let turns = 0;
@@ -26,6 +27,9 @@
   let yaw = -8;
   let pitch = 54;
   let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let dragMode = 'orbit';
   let dragState = null;
   let resizeTimer = 0;
 
@@ -167,6 +171,14 @@
     if (shouldLog !== false) addLog('SELECTED ' + codeFor(work) + ' / ' + shortText(work.title.toUpperCase(), 46));
   }
 
+  function focusWorkCard(work) {
+    focusedId = work.id;
+    document.querySelectorAll('.node-position').forEach(holder => {
+      const card = $('.work-node', holder);
+      holder.classList.toggle('is-focused', Boolean(card && card.dataset.workId === focusedId));
+    });
+  }
+
   function workNode(work, className) {
     const holder = document.createElement('div');
     holder.className = className || 'node-position';
@@ -212,7 +224,7 @@
     button.addEventListener('click', () => {
       const now = Date.now();
       if (lastTap.id === work.id && now - lastTap.time < 850) openDetails(work);
-      else { selectWork(work); addLog('SELECT AGAIN TO OPEN'); }
+      else { selectWork(work); focusWorkCard(work); addLog('BROUGHT ' + codeFor(work) + ' FORWARD / CLICK AGAIN TO OPEN'); }
       lastTap = { id: work.id, time: now };
     });
     button.addEventListener('dblclick', event => { event.preventDefault(); openDetails(work); });
@@ -246,16 +258,15 @@
     const room = document.createElement('div');
     room.className = 'spatial-room';
     room.innerHTML = '<div class="floor-plane"></div><div class="axis-line"></div><div class="axis-cross"></div><span class="space-label label-top">INSTALLATION · PERFORMANCE</span><span class="space-label label-left">ARTS</span><span class="space-label label-right">CURATORIAL / COMMERCIAL</span><span class="space-label label-bottom">PAST · PRESENT · FUTURE</span>';
-    const cols = Math.min(5, Math.max(3, Math.ceil(Math.sqrt(items.length * 1.3))));
-    const rows = Math.ceil(items.length / cols);
     const width = Math.max(360, viewport.clientWidth);
     const height = Math.max(350, viewport.clientHeight);
-    const gapX = Math.min(136, width / (cols + 0.4));
-    const gapY = Math.min(115, height / (rows + 0.4));
     const roomWidth = width * 0.9;
     const roomHeight = height * 0.94;
     const centerX = roomWidth / 2;
     const centerY = roomHeight / 2;
+    const radiusX = Math.max(90, Math.min(roomWidth * 0.43, roomWidth / 2 - 56));
+    const radiusY = Math.max(80, Math.min(roomHeight * 0.42, roomHeight / 2 - 54));
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
     const routes = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     routes.classList.add('orbit-routes');
     routes.setAttribute('viewBox', '0 0 ' + roomWidth + ' ' + roomHeight);
@@ -267,11 +278,11 @@
     origin.appendChild(document.createElement('i'));
     room.append(routes, origin);
     items.forEach((work, i) => {
-      const col = i % cols;
-      const row = Math.floor(i / cols);
+      const radius = Math.sqrt((i + 0.5) / Math.max(1, items.length));
+      const angle = i * goldenAngle - Math.PI / 2;
       const holder = workNode(work, 'node-position');
-      const offsetX = (col - (cols - 1) / 2) * gapX;
-      const offsetY = (row - (rows - 1) / 2) * gapY;
+      const offsetX = Math.cos(angle) * radiusX * radius;
+      const offsetY = Math.sin(angle) * radiusY * radius;
       const endX = centerX + offsetX;
       const endY = centerY + offsetY;
       const dx = endX - centerX;
@@ -290,11 +301,14 @@
       routes.appendChild(path);
       holder.style.setProperty('--node-x', 'calc(50% + ' + offsetX + 'px)');
       holder.style.setProperty('--node-y', 'calc(50% + ' + offsetY + 'px)');
-      holder.style.setProperty('--node-z', (((i * 47) % 150) - 75) + 'px');
-      holder.style.setProperty('--node-order', String(20 - Math.floor(i / cols)));
+      holder.style.setProperty('--node-z', (Math.round((0.5 - radius) * 140) + ((i * 47) % 50 - 25)) + 'px');
+      holder.style.setProperty('--node-order', String(20 - i));
       holder.style.setProperty('--node-delay', Math.min(i * 45, 700) + 'ms');
       holder.style.setProperty('--float-duration', (5.8 + (i % 5) * 0.55) + 's');
       holder.style.setProperty('--float-delay', (-0.65 * (i % 7)) + 's');
+      holder.style.setProperty('--card-tilt', (((i * 31) % 7) - 3) * 0.55 + 'deg');
+      holder.style.setProperty('--float-x', (((i * 17) % 13) - 6) + 'px');
+      if (work.id === focusedId) holder.classList.add('is-focused');
       const drift = document.createElement('div');
       drift.className = 'node-drift';
       drift.appendChild(holder.firstElementChild);
@@ -486,7 +500,7 @@
     else renderRogue(items);
     const hint = $('#stage-hint');
     hint.hidden = mode === 'table';
-    hint.textContent = mode === '3d' ? 'DRAG TO ORBIT · SCROLL TO ZOOM' : mode === 'rogue' ? 'ARROWS / WASD TO WALK · ENTER / Z / X TO OPEN' : 'HOVER TO PREVIEW · CLICK TWICE TO OPEN';
+    hint.textContent = mode === '3d' ? 'DRAG ORBIT · SHIFT / RIGHT PAN · SCROLL ZOOM · DOUBLE CLICK EMPTY TO RESET' : mode === 'rogue' ? 'ARROWS / WASD TO WALK · ENTER / Z / X TO OPEN' : 'HOVER TO PREVIEW · CLICK TWICE TO OPEN';
     updateStatus();
   }
 
@@ -564,14 +578,14 @@
     $('#detail-meta').textContent = work.meta || work.category;
     $('#detail-page-link').href = work.sourcePath;
     renderDetailsContent(work);
-    if (typeof dialog.showModal === 'function') dialog.showModal();
+    if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
     else dialog.setAttribute('open', 'open');
     addLog('OPENED ' + shortText(work.title.toUpperCase(), 45));
   }
 
   function applyOrbit() {
     const room = $('.spatial-room');
-    if (room) room.style.transform = 'rotateX(' + pitch + 'deg) rotateZ(' + yaw + 'deg) scale(' + zoom + ')';
+    if (room) room.style.transform = 'translate3d(' + panX + 'px,' + panY + 'px,0) rotateX(' + pitch + 'deg) rotateZ(' + yaw + 'deg) scale(' + zoom + ')';
   }
 
   function movePlayer(dx, dy) {
@@ -603,6 +617,7 @@
   function setFilter(category) {
     activeCategory = category;
     document.querySelectorAll('.filter-list [data-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === category)));
+    if (!visibleWorks().some(work => work.id === focusedId)) focusedId = '';
     if (!visibleWorks().some(work => work.id === selectedId)) {
       const next = visibleWorks()[0];
       selectedId = next ? next.id : '';
@@ -618,31 +633,55 @@
 
   viewport.addEventListener('pointerdown', event => {
     if (mode !== '3d' || event.target.closest('button')) return;
-    dragState = { x: event.clientX, y: event.clientY, yaw: yaw, pitch: pitch };
+    dragMode = event.button === 1 || event.button === 2 || event.shiftKey ? 'pan' : 'orbit';
+    dragState = { x: event.clientX, y: event.clientY, yaw: yaw, pitch: pitch, panX: panX, panY: panY };
+    viewport.classList.add('is-manipulating');
     viewport.setPointerCapture(event.pointerId);
   });
   viewport.addEventListener('pointermove', event => {
     if (!dragState || mode !== '3d') return;
     if (event.buttons === 0) {
       dragState = null;
+      viewport.classList.remove('is-manipulating');
       cursor.classList.remove('is-dragging');
       return;
     }
-    yaw = dragState.yaw + (event.clientX - dragState.x) * 0.22;
-    pitch = Math.max(28, Math.min(78, dragState.pitch - (event.clientY - dragState.y) * 0.18));
+    if (dragMode === 'pan') {
+      panX = dragState.panX + event.clientX - dragState.x;
+      panY = dragState.panY + event.clientY - dragState.y;
+    } else {
+      yaw = dragState.yaw + (event.clientX - dragState.x) * 0.22;
+      pitch = Math.max(28, Math.min(78, dragState.pitch - (event.clientY - dragState.y) * 0.18));
+    }
     applyOrbit();
   });
-  viewport.addEventListener('pointerup', () => { dragState = null; });
-  viewport.addEventListener('pointercancel', () => { dragState = null; });
+  viewport.addEventListener('pointerup', () => { dragState = null; viewport.classList.remove('is-manipulating'); });
+  viewport.addEventListener('pointercancel', () => { dragState = null; viewport.classList.remove('is-manipulating'); });
+  viewport.addEventListener('contextmenu', event => { if (mode === '3d') event.preventDefault(); });
   viewport.addEventListener('wheel', event => {
     if (mode !== '3d') return;
     event.preventDefault();
-    zoom = Math.max(.72, Math.min(1.42, zoom - Math.sign(event.deltaY) * .06));
+    const rect = viewport.getBoundingClientRect();
+    const room = $('.spatial-room');
+    if (room) {
+      const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width - 0.05) / 0.9 * 100));
+      const y = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height - 0.03) / 0.94 * 100));
+      room.style.transformOrigin = x + '% ' + y + '%';
+    }
+    zoom = Math.max(.55, Math.min(1.85, zoom - Math.sign(event.deltaY) * .1));
     applyOrbit();
   }, { passive: false });
   viewport.addEventListener('click', event => {
     if (mode !== '3d' || event.target.closest('button')) return;
     viewport.focus();
+  });
+  viewport.addEventListener('dblclick', event => {
+    if (mode !== '3d' || event.target.closest('button')) return;
+    yaw = -8; pitch = 54; zoom = 1; panX = 0; panY = 0;
+    const room = $('.spatial-room');
+    if (room) room.style.transformOrigin = '50% 50%';
+    applyOrbit();
+    addLog('VIEW / RESET TO CENTER');
   });
 
   const cursorState = { x: 0, y: 0, targetX: 0, targetY: 0, frame: 0 };
@@ -664,12 +703,12 @@
     cursor.classList.add('is-visible');
     const overWork = Boolean(event.target.closest('.work-node'));
     cursor.classList.toggle('is-open', overWork);
-    cursor.querySelector('.cursor-label').textContent = overWork ? 'OPEN' : dragState ? 'ROTATE' : 'ORBIT';
+    cursor.querySelector('.cursor-label').textContent = overWork ? 'OPEN' : dragState ? (dragMode === 'pan' ? 'PAN' : 'ROTATE') : 'ORBIT';
   });
   viewport.addEventListener('pointerdown', event => {
     if (mode !== '3d' || event.pointerType === 'touch') return;
     cursor.classList.toggle('is-dragging', !event.target.closest('button'));
-    cursor.querySelector('.cursor-label').textContent = event.target.closest('.work-node') ? 'OPEN' : 'ROTATE';
+    cursor.querySelector('.cursor-label').textContent = event.target.closest('.work-node') ? 'OPEN' : dragMode === 'pan' ? 'PAN' : 'ROTATE';
   });
   viewport.addEventListener('pointerup', () => cursor.classList.remove('is-dragging'));
   viewport.addEventListener('pointercancel', () => cursor.classList.remove('is-dragging'));
