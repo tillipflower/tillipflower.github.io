@@ -79,9 +79,10 @@
 .space-label.label-right { right: 4%; top: 49%; }
 .space-label.label-bottom { bottom: 4%; left: 47%; }
 .node-position { position: absolute; left: var(--node-x); top: var(--node-y); z-index: var(--node-order, 1); transform: translate(-50%,-50%) translateZ(var(--node-z,0px)); transform-style: preserve-3d; }
-.orbit-routes { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.orbit-path { fill: none; stroke: #bdbdbd; stroke-width: 1; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: .72; animation: route-draw 1.35s cubic-bezier(.22,.75,.3,1) var(--route-delay) forwards; }
-.orbit-origin { position: absolute; left: 50%; top: 50%; z-index: 1; width: 14px; height: 14px; border: 1px solid #222; border-radius: 50%; background: #fff; transform: translate(-50%,-50%); pointer-events: none; }
+.orbit-routes { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: translateZ(16px); pointer-events: none; }
+.orbit-path { fill: none; stroke: #a7a7a7; stroke-width: 1.15; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: .82; animation: route-draw 1.35s cubic-bezier(.22,.75,.3,1) var(--route-delay) forwards; transition: stroke .2s ease, stroke-width .2s ease, opacity .2s ease; }
+.orbit-path.is-selected { stroke: #e76f51; stroke-width: 1.65; opacity: .96; }
+.orbit-origin { position: absolute; left: 50%; top: 50%; z-index: 1; width: 14px; height: 14px; border: 1px solid #222; border-radius: 50%; background: #fff; transform: translate(-50%,-50%) translateZ(20px); pointer-events: none; }
 .orbit-origin::before, .orbit-origin::after { content: ''; position: absolute; inset: -7px; border: 1px solid #bbb; border-radius: 50%; animation: origin-pulse 2.8s ease-out infinite; }
 .orbit-origin::after { animation-delay: 1.4s; }
 .orbit-origin i { position: absolute; inset: 4px; border-radius: 50%; background: #e76f51; }
