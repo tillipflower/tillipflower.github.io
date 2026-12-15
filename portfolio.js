@@ -5,6 +5,7 @@
   const $ = (selector, root) => (root || document).querySelector(selector);
   const stageContent = $('#stage-content');
   const viewport = $('#gallery-viewport');
+  const cursor = $('#portfolio-cursor');
   const index = $('#work-index');
   const log = $('#walk-log');
   const dialog = $('#project-dialog');
@@ -250,14 +251,51 @@
     const height = Math.max(350, viewport.clientHeight);
     const gapX = Math.min(136, width / (cols + 0.4));
     const gapY = Math.min(115, height / (rows + 0.4));
+    const roomWidth = width * 0.9;
+    const roomHeight = height * 0.94;
+    const centerX = roomWidth / 2;
+    const centerY = roomHeight / 2;
+    const routes = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    routes.classList.add('orbit-routes');
+    routes.setAttribute('viewBox', '0 0 ' + roomWidth + ' ' + roomHeight);
+    routes.setAttribute('preserveAspectRatio', 'none');
+    routes.setAttribute('aria-hidden', 'true');
+    const origin = document.createElement('span');
+    origin.className = 'orbit-origin';
+    origin.setAttribute('aria-hidden', 'true');
+    origin.appendChild(document.createElement('i'));
+    room.append(routes, origin);
     items.forEach((work, i) => {
       const col = i % cols;
       const row = Math.floor(i / cols);
       const holder = workNode(work, 'node-position');
-      holder.style.setProperty('--node-x', 'calc(50% + ' + ((col - (cols - 1) / 2) * gapX) + 'px)');
-      holder.style.setProperty('--node-y', 'calc(50% + ' + ((row - (rows - 1) / 2) * gapY) + 'px)');
+      const offsetX = (col - (cols - 1) / 2) * gapX;
+      const offsetY = (row - (rows - 1) / 2) * gapY;
+      const endX = centerX + offsetX;
+      const endY = centerY + offsetY;
+      const dx = endX - centerX;
+      const dy = endY - centerY;
+      const length = Math.hypot(dx, dy) || 1;
+      const bend = (i % 2 ? 1 : -1) * Math.min(32, length * 0.13);
+      const controlX = centerX + dx * 0.52 - dy / length * bend;
+      const controlY = centerY + dy * 0.52 + dx / length * bend;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.classList.add('orbit-path');
+      path.setAttribute('d', 'M ' + centerX + ' ' + centerY + ' Q ' + controlX + ' ' + controlY + ' ' + endX + ' ' + endY);
+      path.setAttribute('pathLength', '1');
+      path.style.setProperty('--route-delay', (0.08 + i * 0.045) + 's');
+      routes.appendChild(path);
+      holder.style.setProperty('--node-x', 'calc(50% + ' + offsetX + 'px)');
+      holder.style.setProperty('--node-y', 'calc(50% + ' + offsetY + 'px)');
       holder.style.setProperty('--node-z', (((i * 47) % 150) - 75) + 'px');
       holder.style.setProperty('--node-order', String(20 - Math.floor(i / cols)));
+      holder.style.setProperty('--node-delay', Math.min(i * 45, 700) + 'ms');
+      holder.style.setProperty('--float-duration', (5.8 + (i % 5) * 0.55) + 's');
+      holder.style.setProperty('--float-delay', (-0.65 * (i % 7)) + 's');
+      const drift = document.createElement('div');
+      drift.className = 'node-drift';
+      drift.appendChild(holder.firstElementChild);
+      holder.appendChild(drift);
       room.appendChild(holder);
     });
     field.appendChild(room);
@@ -433,6 +471,11 @@
     const items = visibleWorks();
     stageContent.replaceChildren();
     stageContent.className = 'stage-content view-' + mode;
+    viewport.classList.toggle('cursor-enabled', mode === '3d');
+    if (mode !== '3d') {
+      cursor.classList.remove('is-visible', 'is-dragging', 'is-open');
+      viewport.classList.remove('cursor-visible');
+    }
     if (mode === '3d') render3d(items);
     else if (mode === 'planes') renderPlanes(items);
     else if (mode === 'venn') renderVenn(items);
@@ -594,6 +637,39 @@
     viewport.focus();
   });
 
+  const cursorState = { x: 0, y: 0, targetX: 0, targetY: 0, frame: 0 };
+  function moveCursor() {
+    cursorState.x += (cursorState.targetX - cursorState.x) * 0.3;
+    cursorState.y += (cursorState.targetY - cursorState.y) * 0.3;
+    cursor.style.transform = 'translate3d(' + cursorState.x + 'px,' + cursorState.y + 'px,0)';
+    if (Math.abs(cursorState.targetX - cursorState.x) + Math.abs(cursorState.targetY - cursorState.y) > 0.2) {
+      cursorState.frame = requestAnimationFrame(moveCursor);
+    } else cursorState.frame = 0;
+  }
+  viewport.addEventListener('pointermove', event => {
+    if (mode !== '3d' || event.pointerType === 'touch') return;
+    const rect = viewport.getBoundingClientRect();
+    cursorState.targetX = event.clientX - rect.left;
+    cursorState.targetY = event.clientY - rect.top;
+    if (!cursorState.frame) cursorState.frame = requestAnimationFrame(moveCursor);
+    viewport.classList.add('cursor-visible');
+    cursor.classList.add('is-visible');
+    const overWork = Boolean(event.target.closest('.work-node'));
+    cursor.classList.toggle('is-open', overWork);
+    cursor.querySelector('.cursor-label').textContent = overWork ? 'OPEN' : dragState ? 'ROTATE' : 'ORBIT';
+  });
+  viewport.addEventListener('pointerdown', event => {
+    if (mode !== '3d' || event.pointerType === 'touch') return;
+    cursor.classList.toggle('is-dragging', !event.target.closest('button'));
+    cursor.querySelector('.cursor-label').textContent = event.target.closest('.work-node') ? 'OPEN' : 'ROTATE';
+  });
+  viewport.addEventListener('pointerup', () => cursor.classList.remove('is-dragging'));
+  viewport.addEventListener('pointercancel', () => cursor.classList.remove('is-dragging'));
+  viewport.addEventListener('pointerleave', () => {
+    cursor.classList.remove('is-visible', 'is-dragging', 'is-open');
+    viewport.classList.remove('cursor-visible');
+  });
+
   document.addEventListener('keydown', event => {
     if (dialog.open) {
       if (event.key === 'Escape' || event.key.toLowerCase() === 'b') dialog.close();
@@ -638,3 +714,4 @@
 
   init();
 })();
+
