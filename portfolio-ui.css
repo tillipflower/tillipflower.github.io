@@ -86,13 +86,13 @@
 .orbit-routes { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
 .orbit-link { position: absolute; z-index: 1; height: 1px; transform-origin: 0 50%; background: #b7b7b7; opacity: .4; pointer-events: none; transition: background .2s ease, height .2s ease, opacity .2s ease; }
 .orbit-link.is-selected { height: 1.6px; background: #e76f51; opacity: .96; }
-.orbit-link.is-back-side { visibility: hidden; }
+.orbit-link.is-back-side, .orbit-link.is-occluded { visibility: hidden; }
 .orbit-origin { position: absolute; left: 50%; top: 50%; z-index: 1; width: 14px; height: 14px; border: 1px solid #222; border-radius: 50%; background: #fff; transform: translate(-50%,-50%); pointer-events: none; }
 .orbit-origin::before, .orbit-origin::after { content: ''; position: absolute; inset: -7px; border: 1px solid #bbb; border-radius: 50%; animation: origin-pulse 2.8s ease-out infinite; }
 .orbit-origin::after { animation-delay: 1.4s; }
 .orbit-origin i { position: absolute; inset: 4px; border-radius: 50%; background: #e76f51; }
 .node-position { opacity: 0; animation: node-reveal .55s cubic-bezier(.2,.8,.2,1) var(--node-delay) forwards; }
-.node-position.is-back-side { visibility: hidden; pointer-events: none; }
+.node-position.is-back-side, .node-position.is-occluded { visibility: hidden; pointer-events: none; }
 .node-drift { transform-style: preserve-3d; }
 .node-float { transform-style: preserve-3d; animation: card-drift var(--float-duration) ease-in-out var(--float-delay) infinite; }
 .node-position.is-focused { z-index: 6000 !important; transform: translate(-50%,-50%) translate3d(var(--focus-x,0px),var(--focus-y,0px),calc(var(--node-z,0px) + var(--focus-z,0px))) scale(1.08); }
