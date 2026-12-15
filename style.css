@@ -95,7 +95,7 @@ a { color: inherit; }
 .site-footer { max-width: 880px; width: calc(100% - 40px); margin: 0 auto; padding: 22px 0 30px; border-top: 1px solid #eee; font-size: 12px; display: flex; align-items: center; justify-content: space-between; }
 .site-footer p { margin: 0; }
 .site-footer div { display: flex; gap: 18px; }
-.site-footer a { text-decoration: none; }
+.site-footer a { text-decoration: underline; text-underline-offset: 2px; }
 .home-content + .site-footer { border: 0; }
 .muted { font-size: 13px; }
 @media (min-width: 1000px) { .home-content { margin-top: 145px; } .site-header { min-height: 82px; } .page-content { margin-top: 105px; } }
