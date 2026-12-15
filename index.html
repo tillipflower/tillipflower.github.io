@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090a0c"><title>TILLIP — Project Archive</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;500;600&family=Karla:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#090a0c;--ink:#f1f1ed;--muted:#92948f;--line:#ffffff25;--lime:#c9f477}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:Manrope,Arial,sans-serif;overflow-x:hidden}a{color:inherit;text-decoration:none}.mono{font:10px 'DM Mono',monospace;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
@@ -54,6 +54,40 @@ footer{border-color:#dedfd8;color:#777a71}
 .modal{background:#f4f4f0eF}.modal-box{background:#fff;border-color:#d8d9d2;box-shadow:0 25px 80px #30332220}
 .modal-content h2{color:#24251f}.modal-content p{color:#666960}.close{background:#fff;color:#24251f;border-color:#d5d6ce}.source{color:#7f8d5e}
 @media(max-width:700px){header{background:#f7f7f4ed}#universe{background:radial-gradient(ellipse at 50% 48%,#fff,#efefe9 90%)}}
+
+/* Jimdo typography and editorial text placement */
+:root{--headline:"Karla",Arial,sans-serif;--copy:"Inconsolata",monospace}
+body{font-family:var(--copy);font-weight:400;color:#323335;background:#f7f7f5}
+header{padding-left:clamp(28px,7.2vw,110px);padding-right:clamp(28px,7.2vw,110px);background:#ffffffed}
+.brand{font-family:var(--copy);font-size:15px;font-weight:500;letter-spacing:-.035em;color:#323335}
+nav a,.mono,.instructions,.bottomline,footer{font-family:var(--copy);font-weight:400;letter-spacing:.035em;text-transform:none}
+nav a{font-size:12px;color:#323335;letter-spacing:.01em}
+.intro{padding:62px clamp(28px,7.2vw,110px) 22px;align-items:end}
+.intro h1{font-family:var(--headline);font-size:clamp(38px,4.6vw,62px);font-weight:700;letter-spacing:-.065em;line-height:1.04;color:#323335}
+.intro h1 span{color:#8d9678}
+.intro .mono{font-size:12px;color:#555750;letter-spacing:.02em}
+.intro-side{font-family:var(--copy);font-size:15px;line-height:1.55;color:#555750;max-width:350px}
+.instructions{font-size:11px;letter-spacing:.08em;color:#777970}
+#universe{background:radial-gradient(ellipse at 50% 48%,#fff 0%,#fafaf8 60%,#f1f1ed 100%);border:0;margin-left:clamp(12px,4vw,60px);margin-right:clamp(12px,4vw,60px)}
+#universe:before{background-image:radial-gradient(#777d6c40 .55px,transparent .7px);background-size:25px 25px;opacity:.18}
+#universe:after{background:radial-gradient(ellipse at center,transparent 50%,#e9e9e4a0 100%)}
+#links path{stroke:#9b9d95;stroke-width:.7;stroke-opacity:.48}
+.core{background:radial-gradient(circle at 34% 28%,#fff,#f7f7f4 58%,#eeeeea 100%);border:1px solid #d7d8d1;box-shadow:0 3px 16px #3335220b}
+.core b{font-family:var(--headline);font-size:24px;font-weight:700;letter-spacing:-.07em;color:#323335}
+.core small{font-family:var(--copy);font-size:10px;letter-spacing:.08em;color:#6f7463}
+.card{background:#fff;border:1px solid #deded9;box-shadow:0 5px 18px #3233350d}
+.card:hover{border-color:#b8bbae;box-shadow:0 10px 25px #32333516}
+.card-info{padding:10px 13px 13px}
+.card-info .meta{font-family:var(--copy);font-size:11px;letter-spacing:.025em;text-transform:none;color:#777970}
+.card-info h2{font-family:var(--copy);font-size:16px;font-weight:500;line-height:1.2;letter-spacing:-.015em;color:#323335}
+.card .image:after{font-family:var(--copy);font-size:15px;color:#323335;background:#ffffffd9;border-color:#d9d9d3}
+.bottomline{font-size:11px;letter-spacing:.035em;color:#777970}
+.about h2{font-family:var(--headline);font-weight:700;letter-spacing:-.06em;color:#323335}
+.about p{font-family:var(--copy);font-size:16px;line-height:1.55;color:#555750}
+.modal-content h2{font-family:var(--headline);font-weight:700;letter-spacing:-.05em;color:#323335}
+.modal-content p{font-family:var(--copy);font-size:16px;line-height:1.55;color:#555750}
+.modal-content .mono,.source{font-family:var(--copy);font-size:12px;letter-spacing:.04em}
+@media(max-width:700px){.intro{padding-top:40px}.intro h1{font-size:44px}.intro-side{font-size:14px}.card-info h2{font-size:14px}.card-info .meta{font-size:10px}}
 </style></head><body>
 <header><a class="brand" href="#top">TILLIP<span>.</span></a><nav><a href="#works">Works</a><a href="#about">About</a><a href="https://nuttanaisu.jimdosite.com/curatorial/">Curatorial</a><a href="#contact">Contact</a></nav></header>
 <main id="top"><section class="intro" id="works"><div><div class="mono">01 / Project archive — 2023–2026</div><h1>Selected <span>works.</span></h1></div><p class="intro-side">A constellation of moving images, installations, live visuals and curatorial projects. Drag to explore the archive; select a frame to enter a work.</p></section>
