@@ -15,7 +15,7 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   cursor.id = 'portfolio-cursor';
   cursor.className = 'portfolio-cursor';
   cursor.setAttribute('aria-hidden', 'true');
-  cursor.innerHTML = '<span class="cursor-mark"></span><span class="cursor-label">MOVE</span>';
+  cursor.innerHTML = '<span class="cursor-mark"></span><span class="cursor-label">CLING</span>';
   document.body.append(cursor);
   document.body.classList.add('liquid-cursor-enabled');
 
@@ -27,9 +27,9 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   document.body.append(canvas);
   const ctx = canvas.getContext('2d', { alpha: true });
   const pointer = { x: 0, y: 0, targetX: 0, targetY: 0, speed: 0, lastX: null, lastY: null, lastTime: 0, frame: 0, lastFrame: 0, visible: false, arms: [] };
-  const nodeCount = 32;
-  const spacing = 5;
-  const armAngles = [.43, .98, 2.16, 2.71];
+  const nodeCount = 16;
+  const spacing = 4.1;
+  const armAngles = [.35, 1.05, 2.1, 2.79];
   let pixelRatio = 1;
   let width = 0;
   let height = 0;
@@ -45,21 +45,47 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   }
 
-  function seedArms(x, y) {
+  function seedArms(x, y, time) {
     pointer.arms = armAngles.map((angle, armIndex) => {
       const originX = x + Math.cos(angle) * 5;
       const originY = y + Math.sin(angle) * 5;
       const perpendicularX = -Math.sin(angle);
       const perpendicularY = Math.cos(angle);
+      const reach = 54 + armIndex % 2 * 3;
+      const foot = { x: x + Math.cos(angle) * reach, y: y + Math.sin(angle) * reach };
       const nodes = Array.from({ length: nodeCount }, (_, i) => {
         const progress = i / (nodeCount - 1);
-        const bend = Math.sin(progress * 4.5 + armIndex * 1.25) * progress * 7;
-        const px = originX + Math.cos(angle) * i * spacing + perpendicularX * bend;
-        const py = originY + Math.sin(angle) * i * spacing + perpendicularY * bend;
+        const bend = Math.sin(progress * Math.PI) * (armIndex % 2 ? -4 : 4);
+        const px = originX + (foot.x - originX) * progress + perpendicularX * bend;
+        const py = originY + (foot.y - originY) * progress + perpendicularY * bend;
         return { x: px, y: py, oldX: px, oldY: py };
       });
-      return { angle, index: armIndex, nodes };
+      return { angle, index: armIndex, nodes, foot, step: null, nextStepAt: time + armIndex * 80 };
     });
+  }
+
+  function stepFoot(arm, time) {
+    const reach = 54 + arm.index % 2 * 3;
+    const target = {
+      x: pointer.x + Math.cos(arm.angle) * reach,
+      y: pointer.y + Math.sin(arm.angle) * reach
+    };
+    const distance = Math.hypot(target.x - arm.foot.x, target.y - arm.foot.y);
+    if (!arm.step && distance > 15 && time >= arm.nextStepAt) {
+      arm.step = { from: { ...arm.foot }, to: target, start: time, duration: Math.max(145, 205 - pointer.speed * 45) };
+    }
+    if (!arm.step) return;
+    const step = arm.step;
+    const progress = Math.min(1, (time - step.start) / step.duration);
+    const eased = progress * progress * (3 - 2 * progress);
+    const lift = Math.sin(progress * Math.PI) * (10 + pointer.speed * 4);
+    arm.foot.x = step.from.x + (step.to.x - step.from.x) * eased;
+    arm.foot.y = step.from.y + (step.to.y - step.from.y) * eased - lift;
+    if (progress >= 1) {
+      arm.foot = { ...step.to };
+      arm.step = null;
+      arm.nextStepAt = time + 42 + arm.index * 24;
+    }
   }
 
   function smoothPoints(nodes) {
@@ -138,6 +164,35 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     }
   }
 
+  function drawFootPad(arm, time) {
+    const end = arm.foot;
+    const nodes = arm.nodes;
+    const before = nodes[nodes.length - 2];
+    const angle = Math.atan2(end.y - before.y, end.x - before.x);
+    const lift = arm.step ? Math.sin(Math.min(1, (time - arm.step.start) / arm.step.duration) * Math.PI) : 0;
+    ctx.save();
+    ctx.translate(end.x, end.y);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 4.2 - lift * .7, 2.8 - lift * .4, 0, 0, Math.PI * 2);
+    const pad = ctx.createLinearGradient(-4, -2, 4, 2);
+    pad.addColorStop(0, '#30373d');
+    pad.addColorStop(.24, '#d9dde0');
+    pad.addColorStop(.47, '#fff');
+    pad.addColorStop(.72, '#7c858c');
+    pad.addColorStop(1, '#e8ebed');
+    ctx.fillStyle = pad;
+    ctx.shadowColor = 'rgba(30,36,41,.2)';
+    ctx.shadowBlur = 3;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.ellipse(.45, .1, 1.35, .9, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(48,55,61,.74)';
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawArm(arm, time) {
     const points = smoothPoints(arm.nodes);
     const speed = Math.min(pointer.speed, 1);
@@ -193,6 +248,7 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
 
     // Tiny chrome suction cups give each moving strand an alien tentacle silhouette.
     drawSuckers(arm, time);
+    drawFootPad(arm, time);
   }
 
   function drawLiquidMetal(time) {
@@ -213,19 +269,21 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     pointer.y += (pointer.targetY - pointer.y) * easing;
     cursor.style.transform = 'translate3d(' + pointer.x + 'px,' + pointer.y + 'px,0)';
 
-    if (!pointer.arms.length) seedArms(pointer.x, pointer.y);
+    if (!pointer.arms.length) seedArms(pointer.x, pointer.y, time);
     const damping = reduceMotion ? .84 : .948;
     const gravity = reduceMotion ? .02 : .08;
     const iterations = reduceMotion ? 4 : 7;
     pointer.arms.forEach(arm => {
+      stepFoot(arm, time);
       const anchorX = pointer.x + Math.cos(arm.angle) * 5;
       const anchorY = pointer.y + Math.sin(arm.angle) * 5;
       const nodes = arm.nodes;
       const headMoveX = anchorX - nodes[0].x;
       const headMoveY = anchorY - nodes[0].y;
-      const sideX = -Math.sin(arm.angle);
-      const sideY = Math.cos(arm.angle);
-      for (let i = 1; i < nodes.length; i++) {
+      const lastNode = nodes.length - 1;
+      const tailMoveX = arm.foot.x - nodes[lastNode].x;
+      const tailMoveY = arm.foot.y - nodes[lastNode].y;
+      for (let i = 1; i < lastNode; i++) {
         const node = nodes[i];
         const progress = i / (nodes.length - 1);
         const vx = (node.x - node.oldX) * damping;
@@ -233,16 +291,19 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
         node.oldX = node.x;
         node.oldY = node.y;
         const wave = reduceMotion ? 0 : Math.sin(time * .0021 - i * .43 + arm.index * 1.3) * .12;
-        const curl = reduceMotion ? 0 : Math.sin(time * .0017 + arm.index * 1.8) * Math.max(0, progress - .72) * .18;
-        node.x += vx - headMoveX * .075 * Math.sin(progress * Math.PI) + sideX * (wave + curl) * frameScale;
-        node.y += vy + gravity * frameScale * frameScale - headMoveY * .065 * Math.sin(progress * Math.PI) + sideY * curl * frameScale;
+        node.x += vx - headMoveX * .06 * (1 - progress) - tailMoveX * .06 * progress - Math.sin(arm.angle) * wave * frameScale;
+        node.y += vy + gravity * frameScale * frameScale - headMoveY * .06 * (1 - progress) - tailMoveY * .06 * progress + Math.cos(arm.angle) * wave * frameScale;
       }
       nodes[0].x = anchorX;
       nodes[0].y = anchorY;
+      nodes[lastNode].x = arm.foot.x;
+      nodes[lastNode].y = arm.foot.y;
 
       for (let pass = 0; pass < iterations; pass++) {
         nodes[0].x = anchorX;
         nodes[0].y = anchorY;
+        nodes[lastNode].x = arm.foot.x;
+        nodes[lastNode].y = arm.foot.y;
         for (let i = 0; i < nodes.length - 1; i++) {
           const a = nodes[i];
           const b = nodes[i + 1];
@@ -253,6 +314,9 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
           if (i === 0) {
             b.x -= dx * correction;
             b.y -= dy * correction;
+          } else if (i === nodes.length - 2) {
+            a.x += dx * correction;
+            a.y += dy * correction;
           } else {
             a.x += dx * correction * .5;
             a.y += dy * correction * .5;
@@ -262,6 +326,8 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
         }
         nodes[0].x = anchorX;
         nodes[0].y = anchorY;
+        nodes[lastNode].x = arm.foot.x;
+        nodes[lastNode].y = arm.foot.y;
       }
     });
 
@@ -303,7 +369,7 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     const target = event.target.closest && event.target.closest('a,button,[role="button"],.work-node,input,textarea,select,summary');
     const inPortfolio = event.target.closest && event.target.closest('.gallery-viewport');
     cursor.classList.toggle('is-open', Boolean(target));
-    label.textContent = target ? 'OPEN' : inPortfolio ? 'ORBIT' : 'FLOW';
+    label.textContent = target ? 'TOUCH' : inPortfolio ? 'CLING' : 'CRAWL';
   }, { passive: true });
 
   document.addEventListener('pointerdown', event => {
