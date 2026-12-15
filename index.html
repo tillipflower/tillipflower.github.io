@@ -164,7 +164,7 @@ const modal=document.getElementById('modal');document.querySelectorAll('.work').
   const w=stage.clientWidth,h=stage.clientHeight,cx=w/2,cy=h/2;svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
   cards.forEach((card,i)=>{
    const [xp,yp]=points[i%points.length];const x=w*xp/100,y=h*yp/100;
-   card.style.setProperty('--x',xp+'%');card.style.setProperty('--y',yp+'%');card.style.setProperty('--r',rotations[i%rotations.length]+'deg');
+   card.style.position='absolute';card.style.left=xp+'%';card.style.top=yp+'%';card.style.transform='translate(-50%,-50%) rotate('+rotations[i%rotations.length]+'deg)';
    card.style.zIndex=String(Math.round(100- Math.abs(50-xp)*.1 + (i%3)));
    if(card.hidden){paths[i].style.display='none';return}
    paths[i].style.display='';
