@@ -599,10 +599,13 @@
       const y = Number(holder.dataset.sphereY || 0);
       const z = Number(holder.dataset.sphereZ || 0);
       const isFocused = holder.classList.contains('is-focused');
-      const distance = isFocused ? focusDistance : 0;
+      const baseCameraY = Math.sin(yawRad) * x + Math.cos(yawRad) * y;
+      const baseCameraDepth = Math.sin(pitchRad) * baseCameraY + Math.cos(pitchRad) * z;
+      const distance = isFocused ? Math.max(85, Math.min(280, focusDistance - baseCameraDepth)) : 0;
       const focusX = Math.sin(yawRad) * Math.sin(pitchRad) * distance;
       const focusY = Math.cos(yawRad) * Math.sin(pitchRad) * distance;
       const focusZ = Math.cos(pitchRad) * distance;
+      holder.classList.toggle('is-back-side', !isFocused && baseCameraDepth < -10);
       holder.style.setProperty('--focus-x', focusX + 'px');
       holder.style.setProperty('--focus-y', focusY + 'px');
       holder.style.setProperty('--focus-z', focusZ + 'px');
@@ -614,7 +617,7 @@
       holder.style.zIndex = String(Math.round(cameraDepth * 10 + 3000));
       const billboard = $('.node-drift', holder);
       if (billboard) billboard.style.transform = 'rotateZ(' + (-yaw) + 'deg) rotateX(' + (-pitch) + 'deg)';
-      focusedOffsets.set(holder.querySelector('.work-node')?.dataset.workId, { x: focusX, y: focusY, z: focusZ });
+      focusedOffsets.set(holder.querySelector('.work-node')?.dataset.workId, { x: focusX, y: focusY, z: focusZ, active: isFocused });
     });
     orbitLinks.forEach((linkData, id) => {
       const focus = focusedOffsets.get(id) || { x: 0, y: 0, z: 0 };
@@ -624,12 +627,13 @@
       const length = Math.hypot(dx, dy, dz) || 1;
       const angleZ = Math.atan2(dy, dx);
       const angleY = Math.asin(Math.max(-1, Math.min(1, -dz / length)));
+      const cameraY = Math.sin(yawRad) * dx + Math.cos(yawRad) * dy;
+      const cameraDepth = Math.sin(pitchRad) * cameraY + Math.cos(pitchRad) * dz;
+      linkData.element.classList.toggle('is-back-side', !focus.active && cameraDepth < -10);
       linkData.element.style.left = linkData.centerX + 'px';
       linkData.element.style.top = linkData.centerY + 'px';
       linkData.element.style.width = length + 'px';
       linkData.element.style.transform = 'rotateZ(' + angleZ + 'rad) rotateY(' + angleY + 'rad)';
-      const cameraY = Math.sin(yawRad) * dx + Math.cos(yawRad) * dy;
-      const cameraDepth = Math.sin(pitchRad) * cameraY + Math.cos(pitchRad) * dz;
       linkData.element.style.zIndex = String(Math.round(cameraDepth * 5 + 1000));
     });
   }
