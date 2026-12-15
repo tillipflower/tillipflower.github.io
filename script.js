@@ -26,9 +26,10 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   canvas.setAttribute('aria-hidden', 'true');
   document.body.append(canvas);
   const ctx = canvas.getContext('2d', { alpha: true });
-  const pointer = { x: 0, y: 0, targetX: 0, targetY: 0, speed: 0, lastX: null, lastY: null, lastTime: 0, frame: 0, lastFrame: 0, visible: false, nodes: [] };
-  const nodeCount = 31;
-  const spacing = 5.4;
+  const pointer = { x: 0, y: 0, targetX: 0, targetY: 0, speed: 0, lastX: null, lastY: null, lastTime: 0, frame: 0, lastFrame: 0, visible: false, arms: [] };
+  const nodeCount = 26;
+  const spacing = 4.65;
+  const armAngles = [.43, .98, 2.16, 2.71];
   let pixelRatio = 1;
   let width = 0;
   let height = 0;
@@ -44,12 +45,20 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   }
 
-  function seedChain(x, y) {
-    pointer.nodes = Array.from({ length: nodeCount }, (_, i) => {
-      const bend = Math.sin(i * .25) * Math.min(8, i * .42);
-      const px = x + bend;
-      const py = y + i * spacing;
-      return { x: px, y: py, oldX: px, oldY: py };
+  function seedArms(x, y) {
+    pointer.arms = armAngles.map((angle, armIndex) => {
+      const originX = x + Math.cos(angle) * 5;
+      const originY = y + Math.sin(angle) * 5;
+      const perpendicularX = -Math.sin(angle);
+      const perpendicularY = Math.cos(angle);
+      const nodes = Array.from({ length: nodeCount }, (_, i) => {
+        const progress = i / (nodeCount - 1);
+        const bend = Math.sin(progress * 4.5 + armIndex * 1.25) * progress * 7;
+        const px = originX + Math.cos(angle) * i * spacing + perpendicularX * bend;
+        const py = originY + Math.sin(angle) * i * spacing + perpendicularY * bend;
+        return { x: px, y: py, oldX: px, oldY: py };
+      });
+      return { angle, index: armIndex, nodes };
     });
   }
 
@@ -93,20 +102,54 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     });
   }
 
-  function drawLiquidMetal(time) {
-    ctx.clearRect(0, 0, width, height);
-    if (!pointer.nodes.length) return;
-    const points = smoothPoints(pointer.nodes);
+  function drawSuckers(arm, time) {
+    const nodes = arm.nodes;
+    const side = arm.index % 2 === 0 ? 1 : -1;
+    for (let i = 5; i < nodes.length - 1; i += 6) {
+      const p = nodes[i];
+      const before = nodes[i - 1];
+      const after = nodes[i + 1];
+      const dx = after.x - before.x;
+      const dy = after.y - before.y;
+      const length = Math.hypot(dx, dy) || 1;
+      const nx = -dy / length * side;
+      const ny = dx / length * side;
+      const progress = i / (nodes.length - 1);
+      const scale = 1 - progress * .38;
+      const x = p.x + nx * 2.5;
+      const y = p.y + ny * 2.5;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.atan2(dy, dx) + Math.sin(time * .0018 + i) * .08);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 2.7 * scale, 1.8 * scale, 0, 0, Math.PI * 2);
+      const rim = ctx.createLinearGradient(-2.8 * scale, -2 * scale, 2.8 * scale, 2 * scale);
+      rim.addColorStop(0, '#fff');
+      rim.addColorStop(.32, '#879198');
+      rim.addColorStop(.62, '#f4f6f7');
+      rim.addColorStop(1, '#424a50');
+      ctx.fillStyle = rim;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(0, .1 * scale, .85 * scale, .58 * scale, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(45,52,57,.72)';
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawArm(arm, time) {
+    const points = smoothPoints(arm.nodes);
     const speed = Math.min(pointer.speed, 1);
-    const baseWidth = (reduceMotion ? 3.6 : 4.3) + speed * 1.25;
+    const baseWidth = (reduceMotion ? 3.1 : 3.8) + speed * 1.05 + (arm.index % 2) * .25;
 
     trace(points);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(25,31,36,.18)';
-    ctx.lineWidth = baseWidth + 3;
-    ctx.shadowColor = 'rgba(18,24,29,.18)';
-    ctx.shadowBlur = 7;
+    ctx.strokeStyle = 'rgba(25,31,36,.15)';
+    ctx.lineWidth = baseWidth + 2.4;
+    ctx.shadowColor = 'rgba(18,24,29,.14)';
+    ctx.shadowBlur = 5;
     ctx.stroke();
     ctx.shadowBlur = 0;
 
@@ -119,17 +162,17 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
       const nx = -dy / length;
       const ny = dx / length;
       const progress = (a.progress + b.progress) * .5;
-      const ripple = reduceMotion ? 0 : Math.sin(time * .0026 - progress * 17) * .22;
-      const thickness = Math.max(.68, baseWidth * (1 - progress * .82) + ripple);
+      const ripple = reduceMotion ? 0 : Math.sin(time * .0025 - progress * 15 + arm.index) * .28;
+      const thickness = Math.max(.62, baseWidth * (1 - progress * .8) + ripple);
       const gradient = ctx.createLinearGradient(a.x - nx * thickness, a.y - ny * thickness, a.x + nx * thickness, a.y + ny * thickness);
-      gradient.addColorStop(0, '#353c42');
-      gradient.addColorStop(.15, '#929a9f');
-      gradient.addColorStop(.29, '#f5f7f8');
-      gradient.addColorStop(.43, '#697178');
-      gradient.addColorStop(.57, '#fff');
-      gradient.addColorStop(.73, '#aab0b4');
-      gradient.addColorStop(.86, '#434a50');
-      gradient.addColorStop(1, '#d9dde0');
+      gradient.addColorStop(0, '#343b41');
+      gradient.addColorStop(.16, '#a3abb0');
+      gradient.addColorStop(.31, '#fff');
+      gradient.addColorStop(.45, '#687178');
+      gradient.addColorStop(.59, '#f7f9fa');
+      gradient.addColorStop(.75, '#a2a9ae');
+      gradient.addColorStop(.88, '#42494f');
+      gradient.addColorStop(1, '#e2e5e7');
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
@@ -139,29 +182,22 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
       ctx.stroke();
     }
 
-    trace(points, -baseWidth * .18);
-    ctx.strokeStyle = 'rgba(255,255,255,.78)';
-    ctx.lineWidth = .65;
+    trace(points, -baseWidth * .17);
+    ctx.strokeStyle = 'rgba(255,255,255,.77)';
+    ctx.lineWidth = .62;
     ctx.lineCap = 'round';
-    ctx.shadowColor = 'rgba(255,255,255,.72)';
-    ctx.shadowBlur = 2.4;
+    ctx.shadowColor = 'rgba(255,255,255,.7)';
+    ctx.shadowBlur = 2;
     ctx.stroke();
     ctx.shadowBlur = 0;
 
-    // Small flowing chrome beads soften the tapered end instead of making it a hard point.
-    for (let i = 7; i < points.length - 3; i += 9) {
-      const p = points[i];
-      const radius = Math.max(.65, 1.65 * (1 - p.progress * .66));
-      const bead = ctx.createRadialGradient(p.x - radius * .4, p.y - radius * .55, .1, p.x, p.y, radius * 1.4);
-      bead.addColorStop(0, 'rgba(255,255,255,.9)');
-      bead.addColorStop(.35, 'rgba(224,229,232,.88)');
-      bead.addColorStop(.72, 'rgba(75,83,89,.86)');
-      bead.addColorStop(1, 'rgba(255,255,255,.7)');
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
-      ctx.fillStyle = bead;
-      ctx.fill();
-    }
+    // Tiny chrome suction cups give each moving strand an alien tentacle silhouette.
+    drawSuckers(arm, time);
+  }
+
+  function drawLiquidMetal(time) {
+    ctx.clearRect(0, 0, width, height);
+    pointer.arms.forEach(arm => drawArm(arm, time));
   }
 
   function animate(time) {
@@ -177,52 +213,57 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     pointer.y += (pointer.targetY - pointer.y) * easing;
     cursor.style.transform = 'translate3d(' + pointer.x + 'px,' + pointer.y + 'px,0)';
 
-    const anchorX = pointer.x;
-    const anchorY = pointer.y + 11;
-    if (!pointer.nodes.length) seedChain(anchorX, anchorY);
-    const nodes = pointer.nodes;
-    const headMoveX = anchorX - nodes[0].x;
-    const headMoveY = anchorY - nodes[0].y;
+    if (!pointer.arms.length) seedArms(pointer.x, pointer.y);
     const damping = reduceMotion ? .84 : .948;
-    const gravity = reduceMotion ? .025 : .105;
-    for (let i = 1; i < nodes.length; i++) {
-      const node = nodes[i];
-      const progress = i / (nodes.length - 1);
-      const vx = (node.x - node.oldX) * damping;
-      const vy = (node.y - node.oldY) * damping;
-      node.oldX = node.x;
-      node.oldY = node.y;
-      const wave = reduceMotion ? 0 : Math.sin(time * .0022 - i * .48) * .022;
-      node.x += vx - headMoveX * .055 * Math.sin(progress * Math.PI) + wave * frameScale;
-      node.y += vy + gravity * frameScale * frameScale - headMoveY * .045 * Math.sin(progress * Math.PI);
-    }
-    nodes[0].x = anchorX;
-    nodes[0].y = anchorY;
-
+    const gravity = reduceMotion ? .02 : .08;
     const iterations = reduceMotion ? 4 : 7;
-    for (let pass = 0; pass < iterations; pass++) {
-      nodes[0].x = anchorX;
-      nodes[0].y = anchorY;
-      for (let i = 0; i < nodes.length - 1; i++) {
-        const a = nodes[i];
-        const b = nodes[i + 1];
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const distance = Math.hypot(dx, dy) || 1;
-        const correction = (distance - spacing) / distance;
-        if (i === 0) {
-          b.x -= dx * correction;
-          b.y -= dy * correction;
-        } else {
-          a.x += dx * correction * .5;
-          a.y += dy * correction * .5;
-          b.x -= dx * correction * .5;
-          b.y -= dy * correction * .5;
-        }
+    pointer.arms.forEach(arm => {
+      const anchorX = pointer.x + Math.cos(arm.angle) * 5;
+      const anchorY = pointer.y + Math.sin(arm.angle) * 5;
+      const nodes = arm.nodes;
+      const headMoveX = anchorX - nodes[0].x;
+      const headMoveY = anchorY - nodes[0].y;
+      const sideX = -Math.sin(arm.angle);
+      const sideY = Math.cos(arm.angle);
+      for (let i = 1; i < nodes.length; i++) {
+        const node = nodes[i];
+        const progress = i / (nodes.length - 1);
+        const vx = (node.x - node.oldX) * damping;
+        const vy = (node.y - node.oldY) * damping;
+        node.oldX = node.x;
+        node.oldY = node.y;
+        const wave = reduceMotion ? 0 : Math.sin(time * .0021 - i * .43 + arm.index * 1.3) * .085;
+        const curl = reduceMotion ? 0 : Math.sin(time * .0017 + arm.index * 1.8) * Math.max(0, progress - .72) * .11;
+        node.x += vx - headMoveX * .075 * Math.sin(progress * Math.PI) + sideX * (wave + curl) * frameScale;
+        node.y += vy + gravity * frameScale * frameScale - headMoveY * .065 * Math.sin(progress * Math.PI) + sideY * curl * frameScale;
       }
       nodes[0].x = anchorX;
       nodes[0].y = anchorY;
-    }
+
+      for (let pass = 0; pass < iterations; pass++) {
+        nodes[0].x = anchorX;
+        nodes[0].y = anchorY;
+        for (let i = 0; i < nodes.length - 1; i++) {
+          const a = nodes[i];
+          const b = nodes[i + 1];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const distance = Math.hypot(dx, dy) || 1;
+          const correction = (distance - spacing) / distance;
+          if (i === 0) {
+            b.x -= dx * correction;
+            b.y -= dy * correction;
+          } else {
+            a.x += dx * correction * .5;
+            a.y += dy * correction * .5;
+            b.x -= dx * correction * .5;
+            b.y -= dy * correction * .5;
+          }
+        }
+        nodes[0].x = anchorX;
+        nodes[0].y = anchorY;
+      }
+    });
 
     pointer.speed *= reduceMotion ? .8 : .965;
     drawLiquidMetal(time);
@@ -283,7 +324,7 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     pointer.speed = 0;
     pointer.lastX = pointer.lastY = null;
     pointer.lastFrame = 0;
-    pointer.nodes = [];
+    pointer.arms = [];
   });
 }
 
