@@ -27,8 +27,8 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   document.body.append(canvas);
   const ctx = canvas.getContext('2d', { alpha: true });
   const pointer = { x: 0, y: 0, targetX: 0, targetY: 0, speed: 0, lastX: null, lastY: null, lastTime: 0, frame: 0, lastFrame: 0, visible: false, arms: [] };
-  const nodeCount = 26;
-  const spacing = 4.65;
+  const nodeCount = 32;
+  const spacing = 5;
   const armAngles = [.43, .98, 2.16, 2.71];
   let pixelRatio = 1;
   let width = 0;
@@ -141,15 +141,15 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   function drawArm(arm, time) {
     const points = smoothPoints(arm.nodes);
     const speed = Math.min(pointer.speed, 1);
-    const baseWidth = (reduceMotion ? 3.1 : 3.8) + speed * 1.05 + (arm.index % 2) * .25;
+    const baseWidth = (reduceMotion ? 3.8 : 4.7) + speed * 1.25 + (arm.index % 2) * .3;
 
     trace(points);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(25,31,36,.15)';
-    ctx.lineWidth = baseWidth + 2.4;
-    ctx.shadowColor = 'rgba(18,24,29,.14)';
-    ctx.shadowBlur = 5;
+    ctx.strokeStyle = 'rgba(25,31,36,.2)';
+    ctx.lineWidth = baseWidth + 3;
+    ctx.shadowColor = 'rgba(18,24,29,.18)';
+    ctx.shadowBlur = 6;
     ctx.stroke();
     ctx.shadowBlur = 0;
 
@@ -184,7 +184,7 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
 
     trace(points, -baseWidth * .17);
     ctx.strokeStyle = 'rgba(255,255,255,.77)';
-    ctx.lineWidth = .62;
+    ctx.lineWidth = .74;
     ctx.lineCap = 'round';
     ctx.shadowColor = 'rgba(255,255,255,.7)';
     ctx.shadowBlur = 2;
@@ -232,8 +232,8 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
         const vy = (node.y - node.oldY) * damping;
         node.oldX = node.x;
         node.oldY = node.y;
-        const wave = reduceMotion ? 0 : Math.sin(time * .0021 - i * .43 + arm.index * 1.3) * .085;
-        const curl = reduceMotion ? 0 : Math.sin(time * .0017 + arm.index * 1.8) * Math.max(0, progress - .72) * .11;
+        const wave = reduceMotion ? 0 : Math.sin(time * .0021 - i * .43 + arm.index * 1.3) * .12;
+        const curl = reduceMotion ? 0 : Math.sin(time * .0017 + arm.index * 1.8) * Math.max(0, progress - .72) * .18;
         node.x += vx - headMoveX * .075 * Math.sin(progress * Math.PI) + sideX * (wave + curl) * frameScale;
         node.y += vy + gravity * frameScale * frameScale - headMoveY * .065 * Math.sin(progress * Math.PI) + sideY * curl * frameScale;
       }
