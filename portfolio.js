@@ -623,6 +623,11 @@
   });
   viewport.addEventListener('pointermove', event => {
     if (!dragState || mode !== '3d') return;
+    if (event.buttons === 0) {
+      dragState = null;
+      cursor.classList.remove('is-dragging');
+      return;
+    }
     yaw = dragState.yaw + (event.clientX - dragState.x) * 0.22;
     pitch = Math.max(28, Math.min(78, dragState.pitch - (event.clientY - dragState.y) * 0.18));
     applyOrbit();
