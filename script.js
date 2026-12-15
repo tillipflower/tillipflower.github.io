@@ -28,11 +28,11 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     cursor.style.setProperty('--cursor-speed', speed.toFixed(3));
     cursor.style.setProperty('--cursor-stretch-x', (1 + speed * .48).toFixed(3));
     cursor.style.setProperty('--cursor-stretch-y', (1 - speed * .12).toFixed(3));
-    const tailWidth = 32 + speed * 42;
+    const tailWidth = 46 + speed * 58;
     cursor.style.setProperty('--cursor-tail-width', tailWidth + 'px');
     cursor.style.setProperty('--cursor-tail-left', (8 - tailWidth) + 'px');
-    cursor.style.setProperty('--cursor-tail-height', (8 + speed * 7) + 'px');
-    cursor.style.setProperty('--cursor-tail-opacity', (.62 + speed * .3).toFixed(3));
+    cursor.style.setProperty('--cursor-tail-height', (15 + speed * 13) + 'px');
+    cursor.style.setProperty('--cursor-tail-opacity', (.9 + speed * .08).toFixed(3));
   }
 
   function followPointer() {
