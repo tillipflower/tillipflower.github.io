@@ -5,7 +5,6 @@
   const $ = (selector, root) => (root || document).querySelector(selector);
   const stageContent = $('#stage-content');
   const viewport = $('#gallery-viewport');
-  const cursor = $('#portfolio-cursor');
   const index = $('#work-index');
   const log = $('#walk-log');
   const dialog = $('#project-dialog');
@@ -491,11 +490,6 @@
     const items = visibleWorks();
     stageContent.replaceChildren();
     stageContent.className = 'stage-content view-' + mode;
-    viewport.classList.toggle('cursor-enabled', mode === '3d');
-    if (mode !== '3d') {
-      cursor.classList.remove('is-visible', 'is-dragging', 'is-open');
-      viewport.classList.remove('cursor-visible');
-    }
     if (mode === '3d') render3d(items);
     else if (mode === 'planes') renderPlanes(items);
     else if (mode === 'venn') renderVenn(items);
@@ -718,7 +712,6 @@
     if (event.buttons === 0) {
       dragState = null;
       viewport.classList.remove('is-manipulating');
-      cursor.classList.remove('is-dragging');
       return;
     }
     if (dragMode === 'pan') {
@@ -757,68 +750,6 @@
     if (room) room.style.transformOrigin = '50% 50%';
     applyOrbit();
     addLog('VIEW / RESET TO CENTER');
-  });
-
-  const cursorState = { x: 0, y: 0, targetX: 0, targetY: 0, frame: 0, speed: 0, lastPointerX: null, lastPointerY: null, lastPointerTime: 0 };
-  function applyCursorMotion() {
-    const speed = cursorState.speed;
-    cursor.style.setProperty('--cursor-speed', speed.toFixed(3));
-    cursor.style.setProperty('--cursor-stretch-x', (1 + speed * .48).toFixed(3));
-    cursor.style.setProperty('--cursor-stretch-y', (1 - speed * .12).toFixed(3));
-    cursor.style.setProperty('--cursor-tail-width', (18 + speed * 24) + 'px');
-    cursor.style.setProperty('--cursor-tail-height', (5 + speed * 4) + 'px');
-    cursor.style.setProperty('--cursor-tail-opacity', (.3 + speed * .65).toFixed(3));
-  }
-  function moveCursor() {
-    cursorState.x += (cursorState.targetX - cursorState.x) * 0.3;
-    cursorState.y += (cursorState.targetY - cursorState.y) * 0.3;
-    cursorState.speed *= .88;
-    applyCursorMotion();
-    cursor.style.transform = 'translate3d(' + cursorState.x + 'px,' + cursorState.y + 'px,0)';
-    if (Math.abs(cursorState.targetX - cursorState.x) + Math.abs(cursorState.targetY - cursorState.y) > 0.2 || cursorState.speed > 0.012) {
-      cursorState.frame = requestAnimationFrame(moveCursor);
-    } else cursorState.frame = 0;
-  }
-  viewport.addEventListener('pointermove', event => {
-    if (mode !== '3d' || event.pointerType === 'touch') return;
-    const rect = viewport.getBoundingClientRect();
-    cursorState.targetX = event.clientX - rect.left;
-    cursorState.targetY = event.clientY - rect.top;
-    const now = performance.now();
-    if (cursorState.lastPointerX !== null) {
-      const dx = event.clientX - cursorState.lastPointerX;
-      const dy = event.clientY - cursorState.lastPointerY;
-      const distance = Math.hypot(dx, dy);
-      const elapsed = Math.max(8, now - cursorState.lastPointerTime);
-      if (distance > 0) {
-        cursorState.speed = Math.min(1, distance / elapsed / 2.1);
-        cursor.style.setProperty('--cursor-angle', (Math.atan2(dy, dx) * 180 / Math.PI) + 'deg');
-        applyCursorMotion();
-      }
-    }
-    cursorState.lastPointerX = event.clientX;
-    cursorState.lastPointerY = event.clientY;
-    cursorState.lastPointerTime = now;
-    if (!cursorState.frame) cursorState.frame = requestAnimationFrame(moveCursor);
-    viewport.classList.add('cursor-visible');
-    cursor.classList.add('is-visible');
-    const overWork = Boolean(event.target.closest('.work-node'));
-    cursor.classList.toggle('is-open', overWork);
-    cursor.querySelector('.cursor-label').textContent = overWork ? 'OPEN' : dragState ? (dragMode === 'pan' ? 'PAN' : 'ROTATE') : 'ORBIT';
-  });
-  viewport.addEventListener('pointerdown', event => {
-    if (mode !== '3d' || event.pointerType === 'touch') return;
-    cursor.classList.toggle('is-dragging', !event.target.closest('button'));
-    cursor.querySelector('.cursor-label').textContent = event.target.closest('.work-node') ? 'OPEN' : dragMode === 'pan' ? 'PAN' : 'ROTATE';
-  });
-  viewport.addEventListener('pointerup', () => cursor.classList.remove('is-dragging'));
-  viewport.addEventListener('pointercancel', () => cursor.classList.remove('is-dragging'));
-  viewport.addEventListener('pointerleave', () => {
-    cursor.classList.remove('is-visible', 'is-dragging', 'is-open');
-    viewport.classList.remove('cursor-visible');
-    cursorState.speed = 0;
-    cursorState.lastPointerX = cursorState.lastPointerY = null;
-    applyCursorMotion();
   });
 
   document.addEventListener('keydown', event => {
