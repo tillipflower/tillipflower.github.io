@@ -70,28 +70,31 @@
 .space-field { position: absolute; inset: 0; perspective: 900px; overflow: hidden; }
 .spatial-room { position: absolute; inset: 3% 5%; transform-style: preserve-3d; transform-origin: 50% 50%; transition: transform .18s cubic-bezier(.16,1,.3,1), transform-origin .14s ease-out; }
 .gallery-viewport.is-manipulating .spatial-room { transition: none; }
-.floor-plane { position: absolute; left: 50%; top: 50%; width: 75%; height: 68%; border: 1px solid #d9d9d9; background-image: linear-gradient(#ececec 1px, transparent 1px), linear-gradient(90deg, #ececec 1px, transparent 1px); background-size: 28px 28px; transform: translate(-50%,-50%) rotateX(62deg) rotateZ(-8deg); box-shadow: 0 0 0 22px #fff; }
-.axis-line { position: absolute; top: 50%; left: 8%; width: 84%; height: 1px; background: #222; opacity: .75; }
-.axis-line::after { content: 'ARTS · CURATORIAL · COMMERCIAL'; position: absolute; right: 0; top: -16px; padding-left: 5px; background: #fff; color: #555; font-size: 9px; letter-spacing: .04em; }
-.axis-cross { position: absolute; left: 50%; top: 12%; width: 1px; height: 76%; background: #888; opacity: .5; }
+.sphere-shell { position: absolute; left: 50%; top: 50%; width: min(68%,360px); aspect-ratio: 1; border: 1px solid #dedede; border-radius: 50%; transform: translate(-50%,-50%); transform-style: preserve-3d; pointer-events: none; }
+.sphere-ring { position: absolute; inset: 0; border: 1px solid #e5e5e5; border-radius: 50%; transform-style: preserve-3d; }
+.sphere-ring.ring-equator { transform: rotateX(62deg); }
+.sphere-ring.ring-diagonal-a { transform: rotateY(64deg) rotateZ(35deg); }
+.sphere-ring.ring-diagonal-b { transform: rotateY(64deg) rotateZ(-35deg); }
 .space-label { position: absolute; color: #666; font-size: 9px; letter-spacing: .08em; pointer-events: none; }
-.space-label.label-top { top: 4%; left: 47%; }
-.space-label.label-left { left: 5%; top: 49%; }
-.space-label.label-right { right: 4%; top: 49%; }
-.space-label.label-bottom { bottom: 4%; left: 47%; }
-.node-position { position: absolute; left: var(--node-x); top: var(--node-y); z-index: var(--node-order, 1); transform: translate(-50%,-50%) translateZ(var(--node-z,0px)); transform-style: preserve-3d; }
+.space-label.label-top { top: 4%; left: 50%; transform: translateX(-50%); }
+.space-label.label-left { left: 3%; top: 50%; transform: translateY(-50%); }
+.space-label.label-right { right: 3%; top: 50%; transform: translateY(-50%); }
+.space-label.label-bottom { bottom: 4%; left: 50%; transform: translateX(-50%); }
+.node-position { position: absolute; left: var(--node-x); top: var(--node-y); z-index: var(--node-order, 1); transform: translate(-50%,-50%) translate3d(var(--focus-x,0px),var(--focus-y,0px),calc(var(--node-z,0px) + var(--focus-z,0px))); transform-style: preserve-3d; }
 .node-position { transition: left .72s cubic-bezier(.2,.8,.2,1), top .72s cubic-bezier(.2,.8,.2,1), transform .72s cubic-bezier(.2,.8,.2,1); }
-.orbit-routes { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: translateZ(16px); pointer-events: none; }
-.orbit-path { fill: none; stroke: #b7b7b7; stroke-width: 1.05; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: .34; animation: route-draw 1.35s cubic-bezier(.22,.75,.3,1) var(--route-delay) forwards; transition: stroke .2s ease, stroke-width .2s ease, opacity .2s ease; }
-.orbit-path.is-selected { stroke: #e76f51; stroke-width: 1.65; opacity: .96; }
-.orbit-origin { position: absolute; left: 50%; top: 50%; z-index: 1; width: 14px; height: 14px; border: 1px solid #222; border-radius: 50%; background: #fff; transform: translate(-50%,-50%) translateZ(20px); pointer-events: none; }
+.gallery-viewport.is-manipulating .node-position { transition: none; }
+.orbit-routes { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+.orbit-link { position: absolute; z-index: 1; height: 1px; transform-origin: 0 50%; background: #b7b7b7; opacity: .4; pointer-events: none; transition: background .2s ease, height .2s ease, opacity .2s ease; }
+.orbit-link.is-selected { height: 1.6px; background: #e76f51; opacity: .96; }
+.orbit-origin { position: absolute; left: 50%; top: 50%; z-index: 1; width: 14px; height: 14px; border: 1px solid #222; border-radius: 50%; background: #fff; transform: translate(-50%,-50%); pointer-events: none; }
 .orbit-origin::before, .orbit-origin::after { content: ''; position: absolute; inset: -7px; border: 1px solid #bbb; border-radius: 50%; animation: origin-pulse 2.8s ease-out infinite; }
 .orbit-origin::after { animation-delay: 1.4s; }
 .orbit-origin i { position: absolute; inset: 4px; border-radius: 50%; background: #e76f51; }
 .node-position { opacity: 0; animation: node-reveal .55s cubic-bezier(.2,.8,.2,1) var(--node-delay) forwards; }
-.node-drift { transform-style: preserve-3d; animation: card-drift var(--float-duration) ease-in-out var(--float-delay) infinite; }
-.node-position.is-focused { left: 50% !important; top: 50% !important; z-index: 100 !important; transform: translate(-50%,-50%) translateZ(145px) scale(1.08); }
-.node-position.is-focused .node-drift { animation-play-state: paused; }
+.node-drift { transform-style: preserve-3d; }
+.node-float { transform-style: preserve-3d; animation: card-drift var(--float-duration) ease-in-out var(--float-delay) infinite; }
+.node-position.is-focused { z-index: 6000 !important; transform: translate(-50%,-50%) translate3d(var(--focus-x,0px),var(--focus-y,0px),calc(var(--node-z,0px) + var(--focus-z,0px))) scale(1.08); }
+.node-position.is-focused .node-float { animation-play-state: paused; }
 .node-position.is-focused .work-node { border-color: #e76f51; box-shadow: 0 12px 30px #00000029; }
 .work-node { display: block; width: 86px; min-height: 78px; padding: 0; overflow: hidden; border: 1px solid #262626; background: #fff; color: #222; text-align: left; cursor: pointer; box-shadow: 0 3px 7px #00000010; transition: transform .16s, box-shadow .16s, border-color .16s; }
 .work-node:hover, .work-node:focus-visible, .work-node[aria-pressed=true] { z-index: 50; transform: translateY(-4px) scale(1.06); border-color: #000; box-shadow: 0 7px 16px #0000001a; outline: none; }
@@ -186,7 +189,7 @@
 @keyframes card-drift { 0%,100% { transform: translate3d(0,0,0) rotateZ(var(--card-tilt,0deg)); } 50% { transform: translate3d(var(--float-x,0px),-7px,5px) rotateZ(calc(var(--card-tilt,0deg) + .7deg)); } }
 @keyframes cursor-breathe { 0%,100% { box-shadow: 0 2px 10px #00000016, 0 0 0 0 #e76f5122; } 50% { box-shadow: 0 2px 10px #00000016, 0 0 0 5px #e76f5110; } }
 @media (prefers-reduced-motion: reduce) {
-  .orbit-path, .orbit-origin::before, .orbit-origin::after, .node-position, .node-drift, .cursor-mark { animation: none !important; }
+  .orbit-origin::before, .orbit-origin::after, .node-position, .node-float, .cursor-mark { animation: none !important; }
   .node-position { opacity: 1; }
 }
 @media (max-width: 1100px) {
