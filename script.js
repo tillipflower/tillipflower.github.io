@@ -15,7 +15,7 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   cursor.id = 'portfolio-cursor';
   cursor.className = 'portfolio-cursor';
   cursor.setAttribute('aria-hidden', 'true');
-  cursor.innerHTML = '<span class="cursor-mark"><i class="cursor-liquid-glint"></i><i class="cursor-liquid-drop cursor-liquid-drop-one"></i><i class="cursor-liquid-drop cursor-liquid-drop-two"></i></span><span class="cursor-label">MOVE</span>';
+  cursor.innerHTML = '<span class="cursor-mark"><i class="cursor-liquid-glint"></i><i class="cursor-liquid-drop cursor-liquid-drop-one"></i><i class="cursor-liquid-drop cursor-liquid-drop-two"></i><i class="cursor-liquid-drop cursor-liquid-drop-three"></i></span><span class="cursor-label">MOVE</span>';
   document.body.append(cursor);
   document.body.classList.add('liquid-cursor-enabled');
 
@@ -28,16 +28,18 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     cursor.style.setProperty('--cursor-speed', speed.toFixed(3));
     cursor.style.setProperty('--cursor-stretch-x', (1 + speed * .48).toFixed(3));
     cursor.style.setProperty('--cursor-stretch-y', (1 - speed * .12).toFixed(3));
-    cursor.style.setProperty('--cursor-tail-width', (18 + speed * 24) + 'px');
-    cursor.style.setProperty('--cursor-tail-height', (5 + speed * 4) + 'px');
-    cursor.style.setProperty('--cursor-tail-opacity', (.3 + speed * .65).toFixed(3));
+    const tailWidth = 32 + speed * 42;
+    cursor.style.setProperty('--cursor-tail-width', tailWidth + 'px');
+    cursor.style.setProperty('--cursor-tail-left', (8 - tailWidth) + 'px');
+    cursor.style.setProperty('--cursor-tail-height', (8 + speed * 7) + 'px');
+    cursor.style.setProperty('--cursor-tail-opacity', (.62 + speed * .3).toFixed(3));
   }
 
   function followPointer() {
     const easing = reduceMotion ? .72 : .3;
     pointer.x += (pointer.targetX - pointer.x) * easing;
     pointer.y += (pointer.targetY - pointer.y) * easing;
-    pointer.speed *= reduceMotion ? .7 : .88;
+    pointer.speed *= reduceMotion ? .82 : .94;
     applyLiquidMotion();
     cursor.style.transform = 'translate3d(' + pointer.x + 'px,' + pointer.y + 'px,0)';
     if (Math.abs(pointer.targetX - pointer.x) + Math.abs(pointer.targetY - pointer.y) > .2 || pointer.speed > .012) {
