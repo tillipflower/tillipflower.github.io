@@ -15,7 +15,9 @@ a { color: inherit; }
   display: flex;
   align-items: center;
   gap: 18px;
-  position: relative;
+  position: sticky;
+  top: 0;
+  background: #fff;
   z-index: 5;
 }
 .site-name { font-size: 15px; text-decoration: none; white-space: nowrap; }
@@ -36,7 +38,7 @@ a { color: inherit; }
 .menu-toggle[aria-expanded=true] span:first-child { transform: translateY(3.5px) rotate(45deg); }
 .menu-toggle[aria-expanded=true] span:last-child { transform: translateY(-3.5px) rotate(-45deg); }
 .menu { display: flex; align-items: center; gap: 18px; margin-left: auto; }
-.menu a { font: 12px Arial, Helvetica, sans-serif; color: #323335; text-decoration: none; white-space: nowrap; }
+.menu a { font: 13px 'Inconsolata', monospace; color: #323335; text-decoration: none; white-space: nowrap; }
 .menu a:hover, .site-footer a:hover, .social-links a:hover { color: #777; }
 .social-links { display: flex; align-items: center; gap: 15px; margin-left: 10px; }
 .social-links a { font: 700 13px Arial, Helvetica, sans-serif; text-decoration: none; }
@@ -126,5 +128,80 @@ a { color: inherit; }
   .site-footer { width: calc(100% - 40px); display: block; line-height: 2; }
   .site-footer div { margin-top: 5px; }
   .home-list { margin-bottom: 52px; }
+}
+
+/* Match the original Jimdo portfolio's generous columns and image-led project pages. */
+@media (min-width: 601px) {
+  .site-header { padding-inline: 5.5%; }
+  .home-content {
+    width: min(89%, 1150px);
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 34px;
+    row-gap: 0;
+    margin: 0 auto 110px;
+  }
+  .biography {
+    grid-column: 2 / 4;
+    width: 74%;
+    max-width: 610px;
+    margin: 55px 0 205px 26%;
+  }
+  .education, .home-list {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  .education { grid-column: 1; grid-row: 2; }
+  .home-list:not(.arts-preview) { grid-column: 2; grid-row: 2; }
+  .arts-preview { margin-top: 0; }
+  .home-list.arts-preview { grid-column: 3; grid-row: 2; }
+  .page-content {
+    width: min(89%, 1150px);
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 36px;
+    align-items: start;
+    margin: 20px auto 140px;
+  }
+  .page-title { grid-column: 1; margin: 44px 0 0; }
+  .timeline { grid-column: 2; grid-row: 1; width: 100%; max-width: none; margin: 40px 0 150px; }
+  .statement, .project-block, .project-gallery, .project-hero, .video-section,
+  .image-gallery, .photo-gallery, .project-photo-grid { grid-column: 1 / -1; }
+  .statement { width: min(100%, 900px); max-width: 900px; margin: 0 auto 72px; }
+  .project-block { width: min(100%, 900px); max-width: 900px; margin: 65px auto 30px; }
+  .project-gallery, .image-gallery, .photo-gallery, .project-photo-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: dense;
+    gap: 18px;
+    margin: 26px 0 80px;
+  }
+  .project-gallery img, .image-gallery img, .photo-gallery img, .project-photo-grid img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+  }
+  .project-gallery img:nth-child(5n + 1), .image-gallery img:nth-child(5n + 1),
+  .photo-gallery img:nth-child(5n + 1), .project-photo-grid img:nth-child(5n + 1) { grid-column: span 2; }
+  .project-gallery img:nth-child(5n + 4), .image-gallery img:nth-child(5n + 4),
+  .photo-gallery img:nth-child(5n + 4), .project-photo-grid img:nth-child(5n + 4) { grid-column: span 2; }
+  .video-section { width: 100%; }
+  .project-hero { width: min(100%, 720px); margin: 0 auto 76px; }
+  .project-hero img { display: block; width: 100%; height: auto; }
+  .video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.arts-page .category { font: italic 600 15px 'Inconsolata', monospace; }
+@media (max-width: 600px) {
+  .home-content { display: block; }
+  .biography { width: 100%; max-width: 610px; margin: 55px auto 100px; }
+  .page-content { display: block; }
+  .page-title { margin: 0 0 32px; }
+  .timeline { margin: 0 0 80px; }
+  .project-gallery, .image-gallery, .photo-gallery, .project-photo-grid { display: grid; grid-template-columns: 1fr; }
 }
 
