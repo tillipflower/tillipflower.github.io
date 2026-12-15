@@ -32,6 +32,7 @@
   let dragMode = 'orbit';
   let dragState = null;
   let resizeTimer = 0;
+  let orbitLinks = new Map();
 
   function addLog(message) {
     const line = document.createElement('p');
@@ -167,7 +168,7 @@
     seen.add(work.id);
     updateSelectedPanel();
     $('#stat-seen').textContent = String(seen.size).padStart(2, '0');
-    document.querySelectorAll('.orbit-path').forEach(path => path.classList.toggle('is-selected', path.dataset.workId === work.id));
+    document.querySelectorAll('.orbit-link').forEach(path => path.classList.toggle('is-selected', path.dataset.workId === work.id));
     if (shouldLog !== false) addLog('SELECTED ' + codeFor(work) + ' / ' + shortText(work.title.toUpperCase(), 46));
   }
 
@@ -177,6 +178,7 @@
       const card = $('.work-node', holder);
       holder.classList.toggle('is-focused', Boolean(card && card.dataset.workId === focusedId));
     });
+    applyOrbit();
   }
 
   function workNode(work, className) {
@@ -257,26 +259,19 @@
     field.className = 'space-field';
     const room = document.createElement('div');
     room.className = 'spatial-room';
-    room.innerHTML = '<div class="floor-plane"></div><div class="axis-line"></div><div class="axis-cross"></div><span class="space-label label-top">INSTALLATION · PERFORMANCE</span><span class="space-label label-left">ARTS</span><span class="space-label label-right">CURATORIAL / COMMERCIAL</span><span class="space-label label-bottom">PAST · PRESENT · FUTURE</span>';
+    room.innerHTML = '<div class="sphere-shell" aria-hidden="true"><span class="sphere-ring ring-equator"></span><span class="sphere-ring ring-diagonal-a"></span><span class="sphere-ring ring-diagonal-b"></span></div><span class="space-label label-top">ARTS · CURATORIAL · COMMERCIAL</span><span class="space-label label-left">20 WORKS IN ORBIT</span><span class="space-label label-right">INSTALLATION · PERFORMANCE</span><span class="space-label label-bottom">PAST · PRESENT · FUTURE</span>';
     const width = Math.max(360, viewport.clientWidth);
     const height = Math.max(350, viewport.clientHeight);
     const roomWidth = width * 0.9;
     const roomHeight = height * 0.94;
     const centerX = roomWidth / 2;
     const centerY = roomHeight / 2;
-    const cardWidth = width < 620 ? 64 : width < 1100 ? 80 : 86;
-    const cardHeight = width < 620 ? 76 : 92;
-    const edgeX = cardWidth / 2 + Math.min(18, width * 0.035);
-    const edgeY = cardHeight / 2 + Math.min(22, height * 0.045);
-    const minX = edgeX;
-    const maxX = Math.max(minX + 1, roomWidth - edgeX);
-    const minY = edgeY;
-    const maxY = Math.max(minY + 1, roomHeight - edgeY);
-    const positions = [];
-    const routes = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const sphereRadius = Math.min(roomWidth * 0.38, roomHeight * 0.38);
+    room.querySelector('.sphere-shell').style.width = (sphereRadius * 2) + 'px';
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    orbitLinks = new Map();
+    const routes = document.createElement('div');
     routes.classList.add('orbit-routes');
-    routes.setAttribute('viewBox', '0 0 ' + roomWidth + ' ' + roomHeight);
-    routes.setAttribute('preserveAspectRatio', 'none');
     routes.setAttribute('aria-hidden', 'true');
     const origin = document.createElement('span');
     origin.className = 'orbit-origin';
@@ -290,52 +285,36 @@
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
         return seed / 4294967296;
       };
-      let placement = null;
-      let bestClearance = -1;
-      for (let attempt = 0; attempt < 180; attempt++) {
-        const candidate = { x: minX + random() * (maxX - minX), y: minY + random() * (maxY - minY) };
-        if (Math.hypot(candidate.x - centerX, candidate.y - centerY) < cardWidth * 0.72) continue;
-        const clearance = positions.length ? Math.min(...positions.map(point => Math.max(Math.abs(candidate.x - point.x) / (cardWidth + 12), Math.abs(candidate.y - point.y) / (cardHeight + 14)))) : 1;
-        if (clearance > bestClearance) {
-          placement = candidate;
-          bestClearance = clearance;
-        }
-      }
-      if (!placement) placement = { x: minX + random() * (maxX - minX), y: minY + random() * (maxY - minY) };
-      positions.push(placement);
+      const sphereY = 1 - 2 * ((i + 0.5) / Math.max(1, items.length));
+      const sphereRing = Math.sqrt(Math.max(0, 1 - sphereY * sphereY));
+      const angle = i * goldenAngle + Math.PI / 4;
+      const sphereX = Math.cos(angle) * sphereRing * sphereRadius;
+      const sphereOffsetY = sphereY * sphereRadius;
+      const sphereZ = Math.sin(angle) * sphereRing * sphereRadius;
       const holder = workNode(work, 'node-position');
-      const endX = placement.x;
-      const endY = placement.y;
-      const offsetX = endX - centerX;
-      const offsetY = endY - centerY;
-      const dx = endX - centerX;
-      const dy = endY - centerY;
-      const length = Math.hypot(dx, dy) || 1;
-      const bend = (random() < 0.5 ? 1 : -1) * Math.min(44, length * 0.18);
-      const controlX = centerX + dx * 0.52 - dy / length * bend;
-      const controlY = centerY + dy * 0.52 + dx / length * bend;
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.classList.add('orbit-path');
-      path.dataset.workId = work.id;
-      if (work.id === selectedId) path.classList.add('is-selected');
-      path.setAttribute('d', 'M ' + centerX + ' ' + centerY + ' Q ' + controlX + ' ' + controlY + ' ' + endX + ' ' + endY);
-      path.setAttribute('pathLength', '1');
-      path.style.setProperty('--route-delay', (0.08 + i * 0.045) + 's');
-      routes.appendChild(path);
-      holder.style.setProperty('--node-x', 'calc(50% + ' + offsetX + 'px)');
-      holder.style.setProperty('--node-y', 'calc(50% + ' + offsetY + 'px)');
-      const depth = Math.round((random() - 0.5) * 130);
-      holder.style.setProperty('--node-z', depth + 'px');
-      holder.style.setProperty('--node-order', String(depth + 100));
+      holder.style.setProperty('--node-x', 'calc(50% + ' + sphereX + 'px)');
+      holder.style.setProperty('--node-y', 'calc(50% + ' + sphereOffsetY + 'px)');
+      holder.style.setProperty('--node-z', sphereZ + 'px');
+      holder.dataset.sphereX = String(sphereX);
+      holder.dataset.sphereY = String(sphereOffsetY);
+      holder.dataset.sphereZ = String(sphereZ);
       holder.style.setProperty('--node-delay', Math.min(i * 45, 700) + 'ms');
       holder.style.setProperty('--float-duration', (5.6 + random() * 2.8) + 's');
       holder.style.setProperty('--float-delay', (-random() * 5) + 's');
       holder.style.setProperty('--card-tilt', (((random() * 2) - 1) * 2.2) + 'deg');
       holder.style.setProperty('--float-x', (((random() * 2) - 1) * 8) + 'px');
       if (work.id === focusedId) holder.classList.add('is-focused');
+      const link = document.createElement('div');
+      link.className = 'orbit-link' + (work.id === selectedId ? ' is-selected' : '');
+      link.dataset.workId = work.id;
+      routes.appendChild(link);
+      orbitLinks.set(work.id, { element: link, x: sphereX, y: sphereOffsetY, z: sphereZ, centerX: centerX, centerY: centerY });
       const drift = document.createElement('div');
       drift.className = 'node-drift';
-      drift.appendChild(holder.firstElementChild);
+      const float = document.createElement('div');
+      float.className = 'node-float';
+      float.appendChild(holder.firstElementChild);
+      drift.appendChild(float);
       holder.appendChild(drift);
       room.appendChild(holder);
     });
@@ -609,7 +588,50 @@
 
   function applyOrbit() {
     const room = $('.spatial-room');
-    if (room) room.style.transform = 'translate3d(' + panX + 'px,' + panY + 'px,0) rotateX(' + pitch + 'deg) rotateZ(' + yaw + 'deg) scale(' + zoom + ')';
+    if (!room) return;
+    room.style.transform = 'translate3d(' + panX + 'px,' + panY + 'px,0) rotateX(' + pitch + 'deg) rotateZ(' + yaw + 'deg) scale(' + zoom + ')';
+    const yawRad = yaw * Math.PI / 180;
+    const pitchRad = pitch * Math.PI / 180;
+    const focusDistance = 150;
+    const focusedOffsets = new Map();
+    document.querySelectorAll('.node-position').forEach(holder => {
+      const x = Number(holder.dataset.sphereX || 0);
+      const y = Number(holder.dataset.sphereY || 0);
+      const z = Number(holder.dataset.sphereZ || 0);
+      const isFocused = holder.classList.contains('is-focused');
+      const distance = isFocused ? focusDistance : 0;
+      const focusX = Math.sin(yawRad) * Math.sin(pitchRad) * distance;
+      const focusY = Math.cos(yawRad) * Math.sin(pitchRad) * distance;
+      const focusZ = Math.cos(pitchRad) * distance;
+      holder.style.setProperty('--focus-x', focusX + 'px');
+      holder.style.setProperty('--focus-y', focusY + 'px');
+      holder.style.setProperty('--focus-z', focusZ + 'px');
+      const pointX = x + focusX;
+      const pointY = y + focusY;
+      const pointZ = z + focusZ;
+      const cameraY = Math.sin(yawRad) * pointX + Math.cos(yawRad) * pointY;
+      const cameraDepth = Math.sin(pitchRad) * cameraY + Math.cos(pitchRad) * pointZ;
+      holder.style.zIndex = String(Math.round(cameraDepth * 10 + 3000));
+      const billboard = $('.node-drift', holder);
+      if (billboard) billboard.style.transform = 'rotateZ(' + (-yaw) + 'deg) rotateX(' + (-pitch) + 'deg)';
+      focusedOffsets.set(holder.querySelector('.work-node')?.dataset.workId, { x: focusX, y: focusY, z: focusZ });
+    });
+    orbitLinks.forEach((linkData, id) => {
+      const focus = focusedOffsets.get(id) || { x: 0, y: 0, z: 0 };
+      const dx = linkData.x + focus.x;
+      const dy = linkData.y + focus.y;
+      const dz = linkData.z + focus.z;
+      const length = Math.hypot(dx, dy, dz) || 1;
+      const angleZ = Math.atan2(dy, dx);
+      const angleY = Math.asin(Math.max(-1, Math.min(1, -dz / length)));
+      linkData.element.style.left = linkData.centerX + 'px';
+      linkData.element.style.top = linkData.centerY + 'px';
+      linkData.element.style.width = length + 'px';
+      linkData.element.style.transform = 'rotateZ(' + angleZ + 'rad) rotateY(' + angleY + 'rad)';
+      const cameraY = Math.sin(yawRad) * dx + Math.cos(yawRad) * dy;
+      const cameraDepth = Math.sin(pitchRad) * cameraY + Math.cos(pitchRad) * dz;
+      linkData.element.style.zIndex = String(Math.round(cameraDepth * 5 + 1000));
+    });
   }
 
   function movePlayer(dx, dy) {
