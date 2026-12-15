@@ -88,12 +88,46 @@ footer{border-color:var(--line);background:#f6f6f3}
 .text-thumb strong{color:#20221d}
 #scene{filter:grayscale(.72) brightness(1.65) contrast(.82)}
 @media(max-width:800px){nav{background:#f6f6f3;border-color:var(--line)}.hero:after{background:linear-gradient(180deg,#f6f6f3 0%,#f6f6f3aa 42%,transparent 100%)}}
+
+/* Focused single-screen spatial archive */
+body{background:#f3f3ef;color:#191a17}
+header{height:72px;background:#f3f3efed;border-color:#d9dad3}
+header .mono{font-size:10px;letter-spacing:.12em}
+#works{padding:34px 24px 48px;border:0;min-height:calc(100svh - 72px)}
+#works .section-head{max-width:1100px;margin:0 auto 14px;align-items:end}
+#works .section-head h2{font-size:clamp(30px,4vw,48px);font-weight:500;letter-spacing:-.07em}
+#works .section-head p{display:none}
+#works .section-head .mono{font-size:9px}
+.filterbar{max-width:1100px;margin:0 auto 12px;justify-content:center}
+.filterbar button{font-size:9px;padding:7px 12px}
+.constellation-hint{text-align:center;margin:0 auto 10px;font-size:9px}
+.constellation-stage{width:min(100%,1120px);height:min(78vh,850px);min-height:610px;margin:0 auto;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#fff 0%,#f0f0eb 54%,#e8e9e2 100%);border:0;box-shadow:none}
+.constellation-stage:before{opacity:.34;background-size:23px 23px}
+.constellation-lines path{stroke:#8b8e84;stroke-opacity:.45;stroke-width:1}
+.constellation-core{width:126px;height:126px;background:radial-gradient(circle at 35% 28%,#fff,#e9eae3 60%,#dfe0d8);box-shadow:0 4px 25px #55583b13;border-color:#cfd1c8}
+#workGrid .work{width:clamp(150px,18vw,230px);position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%) rotate(var(--r));border:1px solid #d4d5cd;background:#fff;box-shadow:0 12px 32px #26281c1b;transition:transform .35s,box-shadow .35s;opacity:1!important}
+#workGrid .work:hover{transform:translate(-50%,-54%) rotate(0deg) scale(1.035);box-shadow:0 20px 45px #26281c2b;z-index:10}
+#workGrid .thumb{aspect-ratio:1.42}
+#workGrid .work-info{padding:10px 12px 13px;min-height:64px}
+#workGrid .work-info h3{font-size:13px;line-height:1.25}
+#workGrid .work-info .mono{font-size:7px;letter-spacing:.08em}
+#workGrid .work-info .type{display:none}
+.project-note{max-width:1120px;margin:18px auto 0;background:#fff;border-color:#deded8}
+.modal{background:#f3f3efed}
+@media(max-width:700px){
+ header{height:60px;padding:0 18px}header .mono{font-size:8px}
+ #works{padding:24px 12px 30px;min-height:calc(100svh - 60px)}
+ .constellation-stage{height:700px;min-height:700px;width:100%}
+ .constellation-core{width:84px;height:84px}.constellation-core span{font-size:16px}
+ #workGrid .work{width:clamp(128px,39vw,165px)}
+ #workGrid .work-info{padding:8px 9px;min-height:56px}
+ #workGrid .work-info h3{font-size:11px}
+}
 </style>
 </head>
 <body><div class="grain"></div>
-<header><a class="brand" href="#top">TILLIP<span>.</span></a><nav id="nav"><a href="#works">Works</a><a href="#about">About</a><a href="#curatorial">Curatorial</a><a href="#contact">Contact</a></nav><button class="menu" id="menu" aria-label="Toggle menu">MENU</button></header>
+<header><a class="brand" href="#works">TILLIP<span>.</span></a><div class="mono">SELECTED PROJECT ARCHIVE / 2023—2026</div></header>
 <main id="top">
-<section class="hero"><canvas id="scene" aria-label="Interactive animated 3D abstract organism"></canvas><div class="hero-copy"><div class="eyebrow mono"><i class="dot"></i> Media artist / Bangkok, Thailand</div><h1>TILLI<span>P.</span></h1><p class="hero-desc">Working with game engines, real-time systems, and interactive environments to create game-film works, live visuals, and hybrid performances.</p><div class="hero-meta mono"><span>ART / TECHNOLOGY</span><span>REAL-TIME WORLDS</span><span>2026 —</span></div></div><div class="scroll-cue mono">SCROLL TO EXPLORE</div><div class="hero-index mono">01 / DIGITAL ORGANISM</div></section>
 <section id="works"><div class="section-head"><div><div class="mono">01 — Selected archive</div><h2>Selected works<span style="color:var(--acid)">.</span></h2></div><p>A collection of installations, live visuals, moving images and experiments. Select a project to read more or open its original moving-image source.</p></div>
 <div class="filterbar" role="group" aria-label="Filter projects"><button class="active" data-filter="all">All works</button><button data-filter="installation">Installation</button><button data-filter="performance">Live visuals</button><button data-filter="film">Moving image</button><button data-filter="curatorial">Curatorial</button></div>
 <div class="constellation-hint mono">DRAG TO ROTATE · SCROLL TO ZOOM · SELECT A FRAME</div><div class="constellation-stage" id="constellationStage"><svg class="constellation-lines" id="constellationLines" aria-hidden="true"></svg><div class="constellation-core"><span>TILLIP</span><small>PROJECT ARCHIVE</small></div><div class="work-grid" id="workGrid">
@@ -110,11 +144,7 @@ footer{border-color:var(--line);background:#f6f6f3}
 <article class="work" data-kind="curatorial" data-title="UNDEMO REALM" data-year="2024" data-desc="Co-curated + Performed. Unformat Studio × NOCLIPSCRIPTS/, Chiang Mai & Bangkok, Thailand. UNDEMO REALM: HOW TO THINK BEFORE BUILDING A WORLD? brought artists from visual live and media art together to share world-building processes, from initial ideas and techniques to tools and finished works, followed by a visual live party." data-url="https://nuttanaisu.jimdosite.com/curatorial/"><div class="thumb"><img loading="lazy" src="https://i.ytimg.com/vi/KjRE1sobQtY/sddefault.jpg" alt="UNDEMO REALM project documentation"></div><div class="work-info"><div><div class="mono">Curatorial / Co-curated + Performed / 2024</div><h3>UNDEMO REALM</h3></div><span class="mono type">11</span></div></article>
 <article class="work" data-kind="curatorial" data-title="A to F Exhibition" data-year="2023" data-desc="Exhibition Manager. A collaborative exhibition by second-year students from the Media Arts and Design program, Faculty of Fine Arts, Chiang Mai University. The proposal questions how grading systems affect artistic expression, creativity, individuality and the evaluation of artistic value." data-url="https://www.instagram.com/p/C4p4lghykFa/?utm_source=ig_web_copy_link"><div class="thumb text-thumb"><div class="mono">MEDIA ARTS & DESIGN<br>CHIANG MAI UNIVERSITY<br><br>EXHIBITION / 2023</div><strong>A<br>TO<br>F</strong></div><div class="work-info"><div><div class="mono">Curatorial / Exhibition Manager / 2023</div><h3>A to F Exhibition</h3></div><span class="mono type">12</span></div></article></div></div><div class="project-note" id="projectNote" aria-live="polite"></div>
 </section>
-<section id="about"><div class="section-head"><div><div class="mono">02 — Artist profile</div><h2>About the artist<span style="color:var(--acid)">.</span></h2></div></div><div class="split"><p class="statement">I work between <em>digital memory</em>, simulated behaviour and the language of video games.</p><div class="bio-copy"><p>TILLIP (Nuttanai Supukdee) is a media artist working with game engines, real-time systems, and interactive environments to create game-film works, live visuals, and hybrid performances.</p><p>His practice explores digital memory, ghost-recorded behaviours, and new forms of storytelling through the language of video games.</p><p>He has presented work with STACK at Goethe-Institut Thailand and STACK TOKYO, contributed to UNDEMO REALM with Unformat Studio, collaborated with NOCLIPSCRIPTS/ on immersive projects including Honda Immersive Experience, co-curated VIYOGENESIS, and presented work at CMU Art Center.</p><div class="mono" style="margin-top:30px">Education</div><p><strong style="color:#f1f1ed">Bachelor of Fine Arts, Media Arts and Design</strong><br>Faculty of Fine Arts, Chiang Mai University, Chiang Mai, Thailand.</p></div></div>
-<div class="timeline"><div class="time-row"><span class="mono">2026</span><strong>We Finds Our Late Selves: “Ghost” ss2</strong><span>CMU Art Center, Chiang Mai University, Thailand</span></div><div class="time-row"><span class="mono">2025</span><strong>UNDEMO REALM / STACK TOKYO / YoungBlood Academy</strong><span>Live visual performance, Chiang Mai, Bangkok & Tokyo</span></div><div class="time-row"><span class="mono">2025</span><strong>We Finds Our Late Selves: “Ghost”</strong><span>Media Arts and Design, Chiang Mai University</span></div><div class="time-row"><span class="mono">2024</span><strong>Viyogenesis / Sucktoria Robonova</strong><span>Media Arts and Design, Chiang Mai, Thailand</span></div><div class="time-row"><span class="mono">2023</span><strong>Certified Masculinity / A to F Exhibition</strong><span>Mirage Exhibition & Media Arts and Design, Chiang Mai</span></div></div></section>
-<section id="curatorial"><div class="section-head"><div><div class="mono">03 — Projects & collaborations</div><h2>Curatorial / Creative<span style="color:var(--acid)">.</span></h2></div><p>Exhibitions and world-building projects. Select a floating frame in the archive above to explore its role, concept and source.</p></div><div class="curate-grid"><article class="curate"><div class="mono">2026 / Project manager</div><h3>โครงการลวง<br>Dissolve / Contain</h3><p>CMU Art Center, Chiang Mai, Thailand. A temporary site of speculation, experimentation and imagination.</p></article><article class="curate"><div class="mono">2024 / Co-curated + performed</div><h3>UNDEMO REALM</h3><p>Unformat Studio × NOCLIPSCRIPTS/ — Chiang Mai & Bangkok, Thailand.</p></article><article class="curate"><div class="mono">2024 / Curatorial</div><h3>VIYOGENESIS</h3><p>Chiang Mai, Thailand.</p></article><article class="curate"><div class="mono">2023 / Exhibition Manager</div><h3>A to F Exhibition</h3><p>A student exhibition questioning grading systems and their impact on artistic expression, creativity and individuality.</p></article><article class="curate"><div class="mono">Creative / Immersive</div><h3>Honda Immersive Experience</h3><p>Creative & Visual Tech — NOCLIPSCRIPTS/ × UNFORMAT CREATIVE LAB.</p></article><article class="curate"><div class="mono">Creative / 3D</div><h3>Kubota Environment</h3><p>3D Design — Unformat Studio, Bangkok, Thailand.</p></article></div></section>
-<section id="contact"><div class="contact"><div><div class="mono">04 — Start a conversation</div><h2>Let's make<br>something<span style="color:var(--acid)">.</span></h2></div><div class="contact-links"><a href="mailto:nuttanai.supukdee@gmail.com">nuttanai.supukdee@gmail.com ↗</a><a href="https://www.instagram.com/tillipflower/" target="_blank" rel="noreferrer">Instagram / @tillipflower ↗</a><a href="https://www.linkedin.com/in/nuttnai-supukdee" target="_blank" rel="noreferrer">LinkedIn ↗</a></div></div></section>
-</main><footer><span class="mono">© 2026 NUTTANAI SUPUKDEE / TILLIP</span><span class="mono">BUILT FOR DIGITAL WORLDS</span></footer>
+</main>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-box"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div class="mono" id="modalMeta"></div><h3 id="modalTitle"></h3><p id="modalDesc"></p><a class="modal-link" id="modalLink" target="_blank" rel="noreferrer">Open project source ↗</a></div></div>
 <script>
 const menu=document.getElementById('menu'),nav=document.getElementById('nav');menu.addEventListener('click',()=>nav.classList.toggle('open'));nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>nav.classList.remove('open')));
@@ -122,38 +152,26 @@ document.querySelectorAll('.filterbar button').forEach(b=>b.addEventListener('cl
 const modal=document.getElementById('modal');document.querySelectorAll('.work').forEach(w=>w.addEventListener('click',()=>{document.getElementById('modalMeta').textContent=w.dataset.year+' / '+w.dataset.kind;document.getElementById('modalTitle').textContent=w.dataset.title;document.getElementById('modalDesc').textContent=w.dataset.desc;document.getElementById('modalLink').href=w.dataset.url;modal.classList.add('open')}));function closeModal(){modal.classList.remove('open')}document.getElementById('modalClose').addEventListener('click',closeModal);modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 (async()=>{const canvas=document.getElementById('scene');if(!canvas||matchMedia('(prefers-reduced-motion: reduce)').matches)return;try{const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);renderer.setClearColor(0x000000,0);const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(38,canvas.clientWidth/canvas.clientHeight,.1,100);camera.position.set(0,0,8);scene.add(new THREE.AmbientLight(0xffffff,1.4));const key=new THREE.PointLight(0xc8ff8a,36);key.position.set(3,3,5);scene.add(key);const rim=new THREE.PointLight(0x7b91ff,24);rim.position.set(-4,-2,1);scene.add(rim);const group=new THREE.Group();scene.add(group);const geo=new THREE.IcosahedronGeometry(1.8,5);const pos=geo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);const n=1+.12*Math.sin(x*3.4+y*2.2)*Math.cos(z*3.1)+.055*Math.sin(y*7+z*3);pos.setXYZ(i,x*n,y*n,z*n)}geo.computeVertexNormals();const mat=new THREE.MeshPhysicalMaterial({color:0x9da99b,metalness:.58,roughness:.19,transmission:.22,thickness:1.2,clearcoat:1,clearcoatRoughness:.12,iridescence:.8,iridescenceIOR:1.7,flatShading:false});const core=new THREE.Mesh(geo,mat);group.add(core);const wire=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xc8ff59,wireframe:true,transparent:true,opacity:.075}));wire.scale.setScalar(1.012);group.add(wire);const ringMat=new THREE.MeshStandardMaterial({color:0xb7c3ad,metalness:.85,roughness:.25,transparent:true,opacity:.72});for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(2.15+i*.23,.012,8,180),ringMat);ring.rotation.set(.6+i*.8,.3+i*.6,.2);group.add(ring)}const particles=new THREE.BufferGeometry();const arr=new Float32Array(900*3);for(let i=0;i<arr.length;i++)arr[i]=(Math.random()-.5)*9;particles.setAttribute('position',new THREE.BufferAttribute(arr,3));const stars=new THREE.Points(particles,new THREE.PointsMaterial({color:0xc8ffb0,size:.018,transparent:true,opacity:.6}));scene.add(stars);let mx=0,my=0,tx=0,ty=0;canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect();tx=(e.clientX-r.left)/r.width-.5;ty=(e.clientY-r.top)/r.height-.5});let frame;function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}const ro=new ResizeObserver(resize);ro.observe(canvas);function animate(t){frame=requestAnimationFrame(animate);mx+=(tx-mx)*.025;my+=(ty-my)*.025;group.rotation.y=t*.00016+mx*.45;group.rotation.x=Math.sin(t*.00022)*.13+my*.3;group.rotation.z=Math.sin(t*.00012)*.08;stars.rotation.y=t*.000025;renderer.render(scene,camera)}animate(0);window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);ro.disconnect();renderer.dispose()},{once:true})}catch(e){canvas.style.opacity='.15';console.warn('3D scene fallback',e)}})();
 
-/* draggable 3D image constellation */
-(()=>{
+/* compact spatial constellation layout */
+(()=> {
  const stage=document.getElementById('constellationStage'),grid=document.getElementById('workGrid'),svg=document.getElementById('constellationLines');
  if(!stage||!grid||!svg)return;
- const cards=[...grid.querySelectorAll('.work')];let rotY=0,rotX=0,zoom=1,drag=false,lastX=0,lastY=0,auto=true;
- const ns='http://www.w3.org/2000/svg';let paths=[];
- cards.forEach(()=>{const p=document.createElementNS(ns,'path');svg.appendChild(p);paths.push(p)});
+ const cards=[...grid.querySelectorAll('.work')];
+ const points=[[50,12], [27,22], [72,24], [13,43], [87,43], [21,67], [78,69], [40,83], [60,88], [5,56], [94,57], [50,4]];
+ const rotations=[-2,2,-1,-2,2,1,-2,1,-1,2,-1,1];
+ const ns='http://www.w3.org/2000/svg';const paths=cards.map(()=>{const p=document.createElementNS(ns,'path');svg.appendChild(p);return p});
  function layout(){
-  const w=stage.clientWidth,h=stage.clientHeight,cx=w/2,cy=h/2;
-  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
-  const count=cards.length,rx=Math.min(w*.39,360)*zoom,ry=Math.min(h*.38,310)*zoom,depth=210*zoom;
+  const w=stage.clientWidth,h=stage.clientHeight,cx=w/2,cy=h/2;svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
   cards.forEach((card,i)=>{
+   const [xp,yp]=points[i%points.length];const x=w*xp/100,y=h*yp/100;
+   card.style.setProperty('--x',xp+'%');card.style.setProperty('--y',yp+'%');card.style.setProperty('--r',rotations[i%rotations.length]+'deg');
+   card.style.zIndex=String(Math.round(100- Math.abs(50-xp)*.1 + (i%3)));
    if(card.hidden){paths[i].style.display='none';return}
    paths[i].style.display='';
-   const a=(i/count)*Math.PI*2+rotY, b=Math.sin(i*2.31+rotX)*.52+rotX*.28;
-   let x=Math.cos(a)*rx,y=Math.sin(a)*ry,z=Math.sin(a*1.7+b)*depth;
-   const yy=y*Math.cos(rotX)-z*Math.sin(rotX),zz=y*Math.sin(rotX)+z*Math.cos(rotX);
-   const scale=(850/(850+zz))*Math.max(.64,Math.min(1.12,zoom));
-   const px=cx+x,py=cy+yy;
-   card.style.transform=`translate(-50%,-50%) translate3d(${x}px,${yy}px,${zz}px) scale(${scale}) rotateY(${-Math.sin(a)*.16}rad)`;
-   card.style.opacity=String(Math.max(.52,Math.min(1,(zz+420)/700)));
-   card.style.zIndex=String(Math.round(zz+500));
-   const img=card.querySelector('img');if(img)img.draggable=false;
-   paths[i].setAttribute('d',`M ${cx} ${cy} Q ${cx+x*.5+Math.sin(a)*25} ${cy+yy*.5-zz*.06} ${px} ${py}`);
+   paths[i].setAttribute('d',`M ${cx} ${cy} Q ${(cx+x)/2} ${(cy+y)/2-18} ${x} ${y}`);
   });
  }
- function animate(){if(auto&&!drag){rotY+=.0008;layout()}requestAnimationFrame(animate)}
- stage.addEventListener('pointerdown',e=>{if(e.target.closest('.work'))return;drag=true;auto=false;lastX=e.clientX;lastY=e.clientY;stage.setPointerCapture(e.pointerId)});
- stage.addEventListener('pointermove',e=>{if(!drag)return;rotY+=(e.clientX-lastX)*.006;rotX=Math.max(-1.1,Math.min(1.1,rotX+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY;layout()});
- stage.addEventListener('pointerup',()=>{drag=false;auto=true});stage.addEventListener('pointercancel',()=>{drag=false;auto=true});
- stage.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.72,Math.min(1.5,zoom+(e.deltaY<0?.06:-.06)));layout()},{passive:false});
  document.querySelectorAll('.filterbar button').forEach(b=>b.addEventListener('click',()=>requestAnimationFrame(layout)));
- window.addEventListener('resize',layout);layout();animate();
+ window.addEventListener('resize',layout);layout();
 })();
 </script></body></html>
