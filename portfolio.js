@@ -1,0 +1,640 @@
+(() => {
+  const app = document.getElementById('portfolio-console');
+  if (!app) return;
+
+  const $ = (selector, root) => (root || document).querySelector(selector);
+  const stageContent = $('#stage-content');
+  const viewport = $('#gallery-viewport');
+  const index = $('#work-index');
+  const log = $('#walk-log');
+  const dialog = $('#project-dialog');
+  const pages = [
+    { category: 'ARTS', label: 'Arts', path: 'arts/index.html' },
+    { category: 'CURATORIAL', label: 'Curatorial', path: 'curatorial/index.html' },
+    { category: 'COMMERCIAL', label: 'Commercial', path: 'commercial/index.html' }
+  ];
+  const views = { '3d': 'SPATIAL INDEX', planes: 'PROJECT PLANES', venn: 'PROJECT FIELDS', table: 'FULL WORK INDEX', rogue: 'MUSEUM WALK' };
+  let works = [];
+  let mode = '3d';
+  let activeCategory = 'ALL';
+  let selectedId = '';
+  let lastTap = { id: '', time: 0 };
+  let seen = new Set();
+  let turns = 0;
+  let player = { x: 2, y: 7 };
+  let yaw = -8;
+  let pitch = 54;
+  let zoom = 1;
+  let dragState = null;
+  let resizeTimer = 0;
+
+  function addLog(message) {
+    const line = document.createElement('p');
+    line.textContent = message;
+    log.prepend(line);
+    while (log.children.length > 3) log.lastElementChild.remove();
+  }
+
+  function shortText(value, limit) {
+    const text = (value || '').replace(/\s+/g, ' ').trim();
+    return text.length > limit ? text.slice(0, limit - 1).trim() + '…' : text;
+  }
+
+  function codeFor(item) {
+    const i = works.findIndex(work => work.id === item.id) + 1;
+    return String(i).padStart(2, '0');
+  }
+
+  function yearFrom(value) {
+    const match = String(value || '').match(/20\d{2}/);
+    return match ? match[0] : '—';
+  }
+
+  function absoluteUrl(value, base) {
+    try { return new URL(value, new URL(base, location.href)).href; }
+    catch (_) { return value; }
+  }
+
+  function extractPage(page, html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const imageNodes = Array.from(doc.querySelectorAll('.project-hero img, .project-gallery img, .image-gallery img, .photo-gallery img, .project-photo-grid img'));
+    const images = imageNodes.map((image, i) => ({
+      title: image.getAttribute('alt') || page.label + ' image ' + (i + 1),
+      src: absoluteUrl(image.getAttribute('src'), page.path)
+    }));
+    const videoNodes = Array.from(doc.querySelectorAll('.video-card'));
+    const videos = videoNodes.map((card, i) => {
+      const anchor = $('.video-thumb', card);
+      const image = $('img', card);
+      const paragraph = $('p', card);
+      const title = paragraph ? paragraph.textContent.split('·')[0].trim() : (image && image.alt) || page.label + ' video ' + (i + 1);
+      return {
+        title: title || page.label + ' video ' + (i + 1),
+        src: image ? absoluteUrl(image.getAttribute('src'), page.path) : '',
+        href: anchor ? anchor.href : ''
+      };
+    });
+    const entries = [];
+    const blocks = Array.from(doc.querySelectorAll('.statement, .project-block'));
+    blocks.forEach((block, i) => {
+      const heading = $('h2', block);
+      const title = heading ? heading.textContent.trim() : page.label + ' project ' + (i + 1);
+      const paragraphs = Array.from(block.querySelectorAll('p')).map(p => p.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      const detailLines = paragraphs.filter(text => text && !/^watch on youtube|^see exhibition|^program|^more\s/i.test(text));
+      const metaNode = $('.project-meta, .location', block);
+      const meta = metaNode ? metaNode.textContent.replace(/\s+/g, ' ').trim() : page.label;
+      const links = Array.from(block.querySelectorAll('a[href]')).map(a => ({ title: a.textContent.replace(/\s+/g, ' ').trim() || 'Open related project', href: a.href }));
+      const cover = images.length ? images[i % images.length].src : (videos.length ? videos[i % videos.length].src : '');
+      const text = detailLines.join('\n\n');
+      entries.push({
+        id: page.category.toLowerCase() + '-project-' + (i + 1),
+        category: page.category,
+        type: 'project',
+        title: title,
+        meta: meta,
+        year: yearFrom(meta + ' ' + text),
+        summary: shortText(detailLines.find(line => line.length > 28) || meta || title, 180),
+        details: detailLines,
+        links: links,
+        cover: cover,
+        sourcePath: page.path,
+        label: 'PROJECT'
+      });
+    });
+
+    if (images.length) entries.push({
+      id: page.category.toLowerCase() + '-image-archive', category: page.category, type: 'images',
+      title: page.label + ' / Image archive', meta: images.length + ' ORIGINAL IMAGES', year: '—',
+      summary: 'Browse the restored portfolio photographs and exhibition documentation.',
+      details: [], links: [], cover: images[0].src, archiveItems: images, sourcePath: page.path, label: 'IMAGE ARCHIVE'
+    });
+    if (videos.length) entries.push({
+      id: page.category.toLowerCase() + '-video-archive', category: page.category, type: 'videos',
+      title: page.label + ' / Video archive', meta: videos.length + ' SELECTED VIDEOS', year: '—',
+      summary: 'Open the original video previews and watch the projects on YouTube.',
+      details: [], links: [], cover: videos[0].src, archiveItems: videos, sourcePath: page.path, label: 'VIDEO ARCHIVE'
+    });
+    return entries;
+  }
+
+  function visibleWorks() {
+    return works.filter(work => activeCategory === 'ALL' || work.category === activeCategory);
+  }
+
+  function currentSelection() {
+    return works.find(work => work.id === selectedId) || null;
+  }
+
+  function updateStatus() {
+    $('#stat-works').textContent = String(works.length).padStart(2, '0');
+    $('#stat-seen').textContent = String(seen.size).padStart(2, '0');
+    $('#stat-view').textContent = mode === 'rogue' ? '1BIT' : mode.toUpperCase();
+    $('#stage-counter').textContent = String(visibleWorks().length).padStart(2, '0') + ' / ' + String(works.length).padStart(2, '0');
+    $('#index-count').textContent = String(visibleWorks().length).padStart(2, '0');
+    $('#stage-heading').textContent = 'SELECTED WORK / ' + views[mode];
+  }
+
+  function updateSelectedPanel() {
+    const work = currentSelection();
+    const panel = $('#selected-panel');
+    if (!work) {
+      panel.querySelector('h2').textContent = 'HOVER A WORK';
+      $('#selected-kind').textContent = 'SELECT A MARKER OR INDEX ITEM';
+      $('#selected-title').textContent = '—';
+      $('#selected-summary').textContent = 'Move over a work or choose one from the index.';
+      $('#selected-open').hidden = true;
+      return;
+    }
+    panel.querySelector('h2').textContent = 'SELECTED / ' + codeFor(work);
+    $('#selected-kind').textContent = work.category + ' · ' + work.label;
+    $('#selected-title').textContent = work.title;
+    $('#selected-summary').textContent = work.summary || work.meta;
+    $('#selected-open').hidden = false;
+    $('#selected-open').onclick = event => { event.preventDefault(); openDetails(work); };
+    document.querySelectorAll('[data-work-id]').forEach(node => {
+      node.setAttribute('aria-pressed', String(node.getAttribute('data-work-id') === work.id));
+    });
+  }
+
+  function selectWork(work, shouldLog) {
+    if (!work) return;
+    selectedId = work.id;
+    seen.add(work.id);
+    updateSelectedPanel();
+    $('#stat-seen').textContent = String(seen.size).padStart(2, '0');
+    if (shouldLog !== false) addLog('SELECTED ' + codeFor(work) + ' / ' + shortText(work.title.toUpperCase(), 46));
+  }
+
+  function workNode(work, className) {
+    const holder = document.createElement('div');
+    holder.className = className || 'node-position';
+    const button = document.createElement('button');
+    button.className = 'work-node';
+    button.type = 'button';
+    button.dataset.workId = work.id;
+    button.setAttribute('aria-pressed', String(work.id === selectedId));
+    button.setAttribute('aria-label', 'Select ' + work.title + ', ' + work.category);
+    const code = document.createElement('span');
+    code.className = 'node-code';
+    code.textContent = codeFor(work);
+    button.appendChild(code);
+    if (work.cover) {
+      const image = document.createElement('img');
+      image.className = 'node-cover';
+      image.src = work.cover;
+      image.alt = '';
+      image.loading = 'lazy';
+      button.appendChild(image);
+    } else {
+      const placeholder = document.createElement('span');
+      placeholder.className = 'node-cover-fallback';
+      placeholder.setAttribute('aria-hidden', 'true');
+      placeholder.textContent = work.type === 'videos' ? '▶' : '▧';
+      button.appendChild(placeholder);
+    }
+    const title = document.createElement('span');
+    title.className = 'node-title';
+    title.textContent = shortText(work.title, 54);
+    const field = document.createElement('span');
+    field.className = 'node-field';
+    field.textContent = work.category;
+    button.append(title, field);
+    attachWorkEvents(button, work);
+    holder.appendChild(button);
+    return holder;
+  }
+
+  function attachWorkEvents(button, work) {
+    button.addEventListener('mouseenter', () => selectWork(work, false));
+    button.addEventListener('focus', () => selectWork(work, false));
+    button.addEventListener('click', () => {
+      const now = Date.now();
+      if (lastTap.id === work.id && now - lastTap.time < 850) openDetails(work);
+      else { selectWork(work); addLog('SELECT AGAIN TO OPEN'); }
+      lastTap = { id: work.id, time: now };
+    });
+    button.addEventListener('dblclick', event => { event.preventDefault(); openDetails(work); });
+  }
+
+  function renderIndex() {
+    index.replaceChildren();
+    visibleWorks().forEach(work => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'work-index-item';
+      button.dataset.workId = work.id;
+      button.setAttribute('aria-pressed', String(work.id === selectedId));
+      const number = document.createElement('span');
+      number.className = 'index-number';
+      number.textContent = codeFor(work);
+      const title = document.createElement('span');
+      title.className = 'index-title';
+      title.textContent = work.title;
+      const category = document.createElement('small');
+      category.textContent = work.category + ' · ' + work.label;
+      button.append(number, title, category);
+      attachWorkEvents(button, work);
+      index.appendChild(button);
+    });
+  }
+
+  function render3d(items) {
+    const field = document.createElement('div');
+    field.className = 'space-field';
+    const room = document.createElement('div');
+    room.className = 'spatial-room';
+    room.innerHTML = '<div class="floor-plane"></div><div class="axis-line"></div><div class="axis-cross"></div><span class="space-label label-top">INSTALLATION · PERFORMANCE</span><span class="space-label label-left">ARTS</span><span class="space-label label-right">CURATORIAL / COMMERCIAL</span><span class="space-label label-bottom">PAST · PRESENT · FUTURE</span>';
+    const cols = Math.min(5, Math.max(3, Math.ceil(Math.sqrt(items.length * 1.3))));
+    const rows = Math.ceil(items.length / cols);
+    const width = Math.max(360, viewport.clientWidth);
+    const height = Math.max(350, viewport.clientHeight);
+    const gapX = Math.min(136, width / (cols + 0.4));
+    const gapY = Math.min(115, height / (rows + 0.4));
+    items.forEach((work, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const holder = workNode(work, 'node-position');
+      holder.style.setProperty('--node-x', 'calc(50% + ' + ((col - (cols - 1) / 2) * gapX) + 'px)');
+      holder.style.setProperty('--node-y', 'calc(50% + ' + ((row - (rows - 1) / 2) * gapY) + 'px)');
+      holder.style.setProperty('--node-z', (((i * 47) % 150) - 75) + 'px');
+      holder.style.setProperty('--node-order', String(20 - Math.floor(i / cols)));
+      room.appendChild(holder);
+    });
+    field.appendChild(room);
+    stageContent.appendChild(field);
+    applyOrbit();
+  }
+
+  function renderPlanes(items) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'planes-view';
+    const planes = [
+      { category: 'ARTS', note: 'INSTALLATION · VISUAL PERFORMANCE', plane: 'X · Y' },
+      { category: 'CURATORIAL', note: 'EXHIBITIONS · PROGRAMS', plane: 'X · Z' },
+      { category: 'COMMERCIAL', note: 'GRAPHIC · IMMERSIVE · FILM', plane: 'Z · Y' }
+    ];
+    planes.forEach((plane, planeIndex) => {
+      const entries = items.filter(work => work.category === plane.category);
+      const section = document.createElement('section');
+      section.className = 'plane-panel';
+      const title = document.createElement('h3');
+      title.textContent = plane.plane;
+      const label = document.createElement('div');
+      label.className = 'plane-categories';
+      label.textContent = String(planeIndex + 1).padStart(2, '0') + ' → ' + plane.category + ' / ' + plane.note;
+      const markers = document.createElement('div');
+      markers.className = 'plane-markers';
+      entries.forEach(work => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'plane-dot';
+        button.dataset.workId = work.id;
+        button.title = work.title;
+        button.setAttribute('aria-label', 'Select ' + work.title);
+        button.setAttribute('aria-pressed', String(work.id === selectedId));
+        button.textContent = codeFor(work);
+        attachWorkEvents(button, work);
+        markers.appendChild(button);
+      });
+      section.append(title, label, markers);
+      wrapper.appendChild(section);
+    });
+    stageContent.appendChild(wrapper);
+  }
+
+  function renderVenn(items) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'venn-view';
+    const names = [
+      { category: 'ARTS', className: 'arts-circle' },
+      { category: 'CURATORIAL', className: 'curatorial-circle' },
+      { category: 'COMMERCIAL', className: 'commercial-circle' }
+    ];
+    names.forEach(group => {
+      const circle = document.createElement('section');
+      circle.className = 'venn-circle ' + group.className;
+      const heading = document.createElement('h3');
+      heading.textContent = group.category;
+      const markers = document.createElement('div');
+      markers.className = 'venn-items';
+      items.filter(work => work.category === group.category).forEach(work => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'venn-item';
+        button.dataset.workId = work.id;
+        button.title = work.title;
+        button.setAttribute('aria-label', 'Select ' + work.title);
+        button.setAttribute('aria-pressed', String(work.id === selectedId));
+        button.textContent = codeFor(work);
+        attachWorkEvents(button, work);
+        markers.appendChild(button);
+      });
+      circle.append(heading, markers);
+      wrapper.appendChild(circle);
+    });
+    stageContent.appendChild(wrapper);
+  }
+
+  function renderTable(items) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'table-view';
+    const table = document.createElement('table');
+    table.className = 'work-table';
+    table.innerHTML = '<thead><tr><th>#</th><th>TITLE</th><th>FIELD</th><th>KIND</th><th>YEAR</th></tr></thead>';
+    const tbody = document.createElement('tbody');
+    items.forEach(work => {
+      const row = document.createElement('tr');
+      const cells = [codeFor(work), '', work.category, work.label, work.year];
+      cells.forEach((value, i) => {
+        const cell = document.createElement('td');
+        if (i === 1) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'table-select';
+          button.dataset.workId = work.id;
+          button.setAttribute('aria-pressed', String(work.id === selectedId));
+          button.textContent = work.title;
+          attachWorkEvents(button, work);
+          cell.appendChild(button);
+        } else cell.textContent = value;
+        row.appendChild(cell);
+      });
+      tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+    wrapper.appendChild(table);
+    stageContent.appendChild(wrapper);
+  }
+
+  function renderRogue(items) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'rogue-view';
+    const map = document.createElement('div');
+    map.className = 'rogue-map';
+    map.tabIndex = 0;
+    map.setAttribute('role', 'application');
+    map.setAttribute('aria-label', 'Museum map. Use arrow keys or WASD to move, then Enter to open the selected work.');
+    ['room-one', 'room-two', 'room-three', 'room-four'].forEach(name => {
+      const room = document.createElement('span');
+      room.className = 'rogue-room ' + name;
+      room.setAttribute('aria-hidden', 'true');
+      map.appendChild(room);
+    });
+    const playerMarker = document.createElement('span');
+    playerMarker.className = 'rogue-you';
+    playerMarker.textContent = '@';
+    playerMarker.setAttribute('aria-label', 'You are here');
+    map.appendChild(playerMarker);
+    items.forEach((work, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'rogue-work';
+      button.dataset.workId = work.id;
+      button.title = work.title;
+      button.setAttribute('aria-label', codeFor(work) + ' ' + work.title);
+      button.setAttribute('aria-pressed', String(work.id === selectedId));
+      button.textContent = codeFor(work).slice(-1);
+      const col = 3 + (i % 5) * 5;
+      const row = 2 + Math.floor(i / 5) * 2;
+      button.style.gridColumn = String(col);
+      button.style.gridRow = String(row);
+      button.addEventListener('mouseenter', () => selectWork(work, false));
+      button.addEventListener('focus', () => selectWork(work, false));
+      button.addEventListener('click', event => {
+        event.stopPropagation();
+        const now = Date.now();
+        if (lastTap.id === work.id && now - lastTap.time < 850) openDetails(work);
+        else { selectWork(work); addLog('TAP AGAIN TO OPEN ' + codeFor(work)); }
+        lastTap = { id: work.id, time: now };
+      });
+      button.addEventListener('dblclick', event => { event.preventDefault(); openDetails(work); });
+      map.appendChild(button);
+    });
+    const note = document.createElement('p');
+    note.className = 'rogue-map-note';
+    note.textContent = 'CLICK TO WALK · WALK NEAR A MARKER · ENTER TO READ';
+    wrapper.append(map, note);
+    playerMarker.style.gridColumn = String(player.x + 1);
+    playerMarker.style.gridRow = String(player.y + 1);
+    map.addEventListener('click', event => {
+      const rect = map.getBoundingClientRect();
+      player.x = Math.max(1, Math.min(27, Math.floor((event.clientX - rect.left) / rect.width * 29)));
+      player.y = Math.max(1, Math.min(13, Math.floor((event.clientY - rect.top) / rect.height * 15)));
+      playerMarker.style.gridColumn = String(player.x + 1);
+      playerMarker.style.gridRow = String(player.y + 1);
+      turns += 1;
+      $('#stat-turns').textContent = String(turns).padStart(4, '0');
+      addLog('WALKED TO ' + player.x + ' · ' + player.y);
+    });
+    stageContent.appendChild(wrapper);
+  }
+
+  function renderStage() {
+    const items = visibleWorks();
+    stageContent.replaceChildren();
+    stageContent.className = 'stage-content view-' + mode;
+    if (mode === '3d') render3d(items);
+    else if (mode === 'planes') renderPlanes(items);
+    else if (mode === 'venn') renderVenn(items);
+    else if (mode === 'table') renderTable(items);
+    else renderRogue(items);
+    const hint = $('#stage-hint');
+    hint.hidden = mode === 'table';
+    hint.textContent = mode === '3d' ? 'DRAG TO ORBIT · SCROLL TO ZOOM' : mode === 'rogue' ? 'ARROWS / WASD TO WALK · ENTER / Z / X TO OPEN' : 'HOVER TO PREVIEW · CLICK TWICE TO OPEN';
+    updateStatus();
+  }
+
+  function renderAll() {
+    renderIndex();
+    renderStage();
+    updateSelectedPanel();
+  }
+
+  function renderDetailsContent(work) {
+    const content = $('#detail-content');
+    content.replaceChildren();
+    if (work.cover && work.type !== 'videos') {
+      const cover = document.createElement('img');
+      cover.className = 'detail-cover';
+      cover.src = work.cover;
+      cover.alt = work.title;
+      content.appendChild(cover);
+    }
+    if (work.type === 'images') {
+      const grid = document.createElement('div');
+      grid.className = 'detail-gallery';
+      work.archiveItems.forEach(item => {
+        const figure = document.createElement('figure');
+        const image = document.createElement('img');
+        image.loading = 'lazy';
+        image.src = item.src;
+        image.alt = item.title;
+        const caption = document.createElement('figcaption');
+        caption.textContent = item.title;
+        figure.append(image, caption);
+        grid.appendChild(figure);
+      });
+      content.appendChild(grid);
+    } else if (work.type === 'videos') {
+      work.archiveItems.forEach(item => {
+        const anchor = document.createElement('a');
+        anchor.className = 'detail-video';
+        anchor.href = item.href;
+        anchor.target = '_blank';
+        anchor.rel = 'noopener noreferrer';
+        const image = document.createElement('img');
+        image.loading = 'lazy';
+        image.src = item.src;
+        image.alt = '';
+        const title = document.createElement('span');
+        title.textContent = item.title + ' ↗';
+        anchor.append(image, title);
+        content.appendChild(anchor);
+      });
+    } else {
+      work.details.forEach(text => {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = text;
+        content.appendChild(paragraph);
+      });
+      work.links.forEach(item => {
+        const anchor = document.createElement('a');
+        anchor.className = 'media-link detail-link';
+        anchor.href = item.href;
+        anchor.target = '_blank';
+        anchor.rel = 'noopener noreferrer';
+        anchor.textContent = item.title + ' ↗';
+        content.appendChild(anchor);
+        content.appendChild(document.createElement('br'));
+      });
+    }
+  }
+
+  function openDetails(work) {
+    if (!work) return;
+    selectWork(work, false);
+    $('#detail-number').textContent = work.category + ' / ' + codeFor(work) + ' / ' + work.label;
+    $('#detail-title').textContent = work.title;
+    $('#detail-meta').textContent = work.meta || work.category;
+    $('#detail-page-link').href = work.sourcePath;
+    renderDetailsContent(work);
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', 'open');
+    addLog('OPENED ' + shortText(work.title.toUpperCase(), 45));
+  }
+
+  function applyOrbit() {
+    const room = $('.spatial-room');
+    if (room) room.style.transform = 'rotateX(' + pitch + 'deg) rotateZ(' + yaw + 'deg) scale(' + zoom + ')';
+  }
+
+  function movePlayer(dx, dy) {
+    player.x = Math.max(1, Math.min(27, player.x + dx));
+    player.y = Math.max(1, Math.min(13, player.y + dy));
+    const marker = $('.rogue-you');
+    if (marker) {
+      marker.style.gridColumn = String(player.x + 1);
+      marker.style.gridRow = String(player.y + 1);
+    }
+    turns += 1;
+    $('#stat-turns').textContent = String(turns).padStart(4, '0');
+    const near = visibleWorks().find((work, i) => {
+      const col = 3 + (i % 5) * 5;
+      const row = 2 + Math.floor(i / 5) * 2;
+      return Math.abs(col - player.x) <= 1 && Math.abs(row - player.y) <= 1;
+    });
+    if (near) { selectWork(near, false); addLog('NEAR ' + codeFor(near) + ' / PRESS ENTER TO READ'); }
+    else addLog('YOU WALKED / ROOM ' + player.x + ':' + player.y);
+  }
+
+  function changeView(nextMode) {
+    mode = nextMode;
+    document.querySelectorAll('.view-switch [data-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === mode)));
+    renderAll();
+    addLog('VIEW / ' + views[mode]);
+  }
+
+  function setFilter(category) {
+    activeCategory = category;
+    document.querySelectorAll('.filter-list [data-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === category)));
+    if (!visibleWorks().some(work => work.id === selectedId)) {
+      const next = visibleWorks()[0];
+      selectedId = next ? next.id : '';
+    }
+    renderAll();
+    addLog('FIELD / ' + category);
+  }
+
+  document.querySelectorAll('.view-switch [data-view]').forEach(button => button.addEventListener('click', () => changeView(button.dataset.view)));
+  document.querySelectorAll('.filter-list [data-filter]').forEach(button => button.addEventListener('click', () => setFilter(button.dataset.filter)));
+  $('#dialog-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+
+  viewport.addEventListener('pointerdown', event => {
+    if (mode !== '3d' || event.target.closest('button')) return;
+    dragState = { x: event.clientX, y: event.clientY, yaw: yaw, pitch: pitch };
+    viewport.setPointerCapture(event.pointerId);
+  });
+  viewport.addEventListener('pointermove', event => {
+    if (!dragState || mode !== '3d') return;
+    yaw = dragState.yaw + (event.clientX - dragState.x) * 0.22;
+    pitch = Math.max(28, Math.min(78, dragState.pitch - (event.clientY - dragState.y) * 0.18));
+    applyOrbit();
+  });
+  viewport.addEventListener('pointerup', () => { dragState = null; });
+  viewport.addEventListener('pointercancel', () => { dragState = null; });
+  viewport.addEventListener('wheel', event => {
+    if (mode !== '3d') return;
+    event.preventDefault();
+    zoom = Math.max(.72, Math.min(1.42, zoom - Math.sign(event.deltaY) * .06));
+    applyOrbit();
+  }, { passive: false });
+  viewport.addEventListener('click', event => {
+    if (mode !== '3d' || event.target.closest('button')) return;
+    viewport.focus();
+  });
+
+  document.addEventListener('keydown', event => {
+    if (dialog.open) {
+      if (event.key === 'Escape' || event.key.toLowerCase() === 'b') dialog.close();
+      return;
+    }
+    if (event.target.matches('input, textarea, select, [contenteditable=true]')) return;
+    const key = event.key.toLowerCase();
+    if (mode === 'rogue' && app.contains(event.target)) {
+      const movement = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] };
+      if (movement[key]) { event.preventDefault(); movePlayer(movement[key][0], movement[key][1]); return; }
+      if (key === 'enter' || key === 'z' || key === 'x') { event.preventDefault(); openDetails(currentSelection()); return; }
+    }
+    if ((key === 'enter' || key === 'z' || key === 'x') && event.target === viewport) { event.preventDefault(); openDetails(currentSelection()); }
+    if (event.target.closest && event.target.closest('.work-index-item') && key === 'enter') { event.preventDefault(); openDetails(currentSelection()); }
+    if (key === 'escape' || key === 'b') { if (dialog.open) dialog.close(); }
+  });
+
+  window.addEventListener('resize', () => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => { if (mode === '3d') renderStage(); }, 120);
+  });
+
+  async function init() {
+    try {
+      const responses = await Promise.all(pages.map(async page => {
+        const response = await fetch(page.path, { cache: 'no-cache' });
+        if (!response.ok) throw new Error('Could not load ' + page.path);
+        return extractPage(page, await response.text());
+      }));
+      works = responses.flat();
+      if (!works.length) throw new Error('No portfolio items found');
+      selectedId = (works.find(work => work.type === 'project') || works[0]).id;
+      renderAll();
+      addLog('READY / ' + works.length + ' WORKS FROM THE ORIGINAL INDEX');
+      $('#stat-turns').textContent = '0000';
+    } catch (error) {
+      stageContent.innerHTML = '<p class="stage-loading">INDEX UNAVAILABLE · USE THE FULL PAGES BELOW</p>';
+      addLog('INDEX UNAVAILABLE / FULL PAGE LINKS REMAIN BELOW');
+      console.error(error);
+    }
+  }
+
+  init();
+})();
