@@ -163,6 +163,7 @@
     seen.add(work.id);
     updateSelectedPanel();
     $('#stat-seen').textContent = String(seen.size).padStart(2, '0');
+    document.querySelectorAll('.orbit-path').forEach(path => path.classList.toggle('is-selected', path.dataset.workId === work.id));
     if (shouldLog !== false) addLog('SELECTED ' + codeFor(work) + ' / ' + shortText(work.title.toUpperCase(), 46));
   }
 
@@ -281,6 +282,8 @@
       const controlY = centerY + dy * 0.52 + dx / length * bend;
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       path.classList.add('orbit-path');
+      path.dataset.workId = work.id;
+      if (work.id === selectedId) path.classList.add('is-selected');
       path.setAttribute('d', 'M ' + centerX + ' ' + centerY + ' Q ' + controlX + ' ' + controlY + ' ' + endX + ' ' + endY);
       path.setAttribute('pathLength', '1');
       path.style.setProperty('--route-delay', (0.08 + i * 0.045) + 's');
