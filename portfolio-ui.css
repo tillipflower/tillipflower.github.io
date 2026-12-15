@@ -178,7 +178,7 @@
 @keyframes route-draw { to { stroke-dashoffset: 0; } }
 @keyframes origin-pulse { 0% { opacity: .55; transform: scale(.5); } 100% { opacity: 0; transform: scale(2.35); } }
 @keyframes node-reveal { from { opacity: 0; } to { opacity: 1; } }
-@keyframes card-drift { 0%,100% { transform: translateY(0) rotateZ(0deg); } 50% { transform: translateY(-6px) rotateZ(.45deg); } }
+@keyframes card-drift { 0%,100% { transform: translateY(0) rotateZ(0deg); } 50% { transform: translateY(-3px) rotateZ(.25deg); } }
 @keyframes cursor-breathe { 0%,100% { box-shadow: 0 2px 10px #00000016, 0 0 0 0 #e76f5122; } 50% { box-shadow: 0 2px 10px #00000016, 0 0 0 5px #e76f5110; } }
 @media (prefers-reduced-motion: reduce) {
   .orbit-path, .orbit-origin::before, .orbit-origin::after, .node-position, .node-drift, .cursor-mark { animation: none !important; }
