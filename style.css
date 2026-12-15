@@ -203,8 +203,8 @@ a { color: inherit; }
     margin: 0 auto 140px;
     padding-top: 1px;
   }
-  .commercial-page .page-title { width: 40%; margin: 225px 0 30px 5%; }
-  .commercial-page .timeline { width: 40%; margin: 252px 0 80px 5%; }
+  .commercial-page .page-title { width: 40%; margin: 185px 0 30px 5%; }
+  .commercial-page .timeline { width: 40%; margin: 227px 0 80px 5%; }
   .commercial-page .timeline .category:first-child { margin-top: 0; margin-bottom: 95px; }
   .commercial-page .project-block, .commercial-page .video-section { width: 40%; max-width: none; margin: 52px 0 65px 5%; }
   .commercial-page .commercial-gallery {
