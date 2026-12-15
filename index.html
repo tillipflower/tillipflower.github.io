@@ -26,6 +26,34 @@ footer{padding:24px clamp(20px,7.5vw,116px);border-top:1px solid var(--line);dis
 @media(max-width:700px){header{height:62px}main{padding-top:62px}nav{gap:13px}nav a{font-size:8px}.intro{display:block;padding-top:38px}.intro-side{margin-top:18px}.instructions{justify-content:flex-start;gap:10px;font-size:8px}#universe{height:720px;min-height:720px;margin:0 8px 30px;perspective:950px}.core{width:96px;height:96px}.core b{font-size:18px}.card{width:clamp(130px,39vw,175px)}.card-info{padding:8px 9px 10px}.card-info h2{font-size:11px}.card-info .meta{font-size:7px}.about{grid-template-columns:1fr;gap:22px;padding-top:60px;padding-bottom:60px}.bottomline{font-size:8px}footer{font-size:8px}}
 @media(max-width:390px){nav{gap:9px}nav a{font-size:7px}.card{width:132px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* WHITE MINIMAL PASS — preserve the existing 3D archive and interactions */
+:root{--bg:#f7f7f4;--ink:#22231f;--muted:#85877f;--line:#dedfd8;--lime:#8c9870}
+body{background:var(--bg);color:var(--ink)}
+header{background:#f7f7f4eF;border-bottom:1px solid #dedfd8}
+.brand{color:#22231f}.brand span{color:#929d77}
+nav a{color:#55574f}nav a:hover{color:#849064}
+.intro h1{color:#22231f}.intro h1 span{color:#8b9870}
+.intro-side{color:#73766e}
+.mono{color:#777a71}
+#universe{background:radial-gradient(ellipse at 50% 48%,#fff 0%,#f4f4f0 54%,#ecece6 100%);border:1px solid #e1e2dc}
+#universe:before{background-image:radial-gradient(#777d6c50 .55px,transparent .7px);opacity:.24}
+#universe:after{background:radial-gradient(ellipse at center,transparent 42%,#e8e9e2a6 100%)}
+#links path{stroke:#8d9185;stroke-width:.85;stroke-opacity:.48;filter:none}
+.core{background:radial-gradient(circle at 34% 28%,#fff,#f0f1eb 58%,#e2e4da 100%);border:1px solid #cfd2c7;box-shadow:0 8px 34px #4c51321a,inset 0 0 18px #ffffff}
+.core b{color:#24251f}.core small{color:#849064}
+.card{background:#fff;border:1px solid #d8d9d2;box-shadow:0 10px 28px #33352216}
+.card:hover{border-color:#9ba487;box-shadow:0 16px 38px #33352220}
+.card .image{background:#e6e7e1}.card img{filter:saturate(.78) brightness(.96)}
+.card .image:after{background:#ffffffc9;color:#25261f;border-color:#c8cac0}
+.card-info{background:#fff}.card-info .meta{color:#85877d}.card-info h2{color:#24251f}
+.instructions{color:#85877d}
+.bottomline span:last-child{color:#85877d}
+.about{border-color:#dedfd8}.about h2{color:#24251f}.about p{color:#696c63}
+footer{border-color:#dedfd8;color:#777a71}
+.modal{background:#f4f4f0eF}.modal-box{background:#fff;border-color:#d8d9d2;box-shadow:0 25px 80px #30332220}
+.modal-content h2{color:#24251f}.modal-content p{color:#666960}.close{background:#fff;color:#24251f;border-color:#d5d6ce}.source{color:#7f8d5e}
+@media(max-width:700px){header{background:#f7f7f4ed}#universe{background:radial-gradient(ellipse at 50% 48%,#fff,#efefe9 90%)}}
 </style></head><body>
 <header><a class="brand" href="#top">TILLIP<span>.</span></a><nav><a href="#works">Works</a><a href="#about">About</a><a href="https://nuttanaisu.jimdosite.com/curatorial/">Curatorial</a><a href="#contact">Contact</a></nav></header>
 <main id="top"><section class="intro" id="works"><div><div class="mono">01 / Project archive — 2023–2026</div><h1>Selected <span>works.</span></h1></div><p class="intro-side">A constellation of moving images, installations, live visuals and curatorial projects. Drag to explore the archive; select a frame to enter a work.</p></section>
