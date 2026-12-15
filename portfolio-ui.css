@@ -90,7 +90,7 @@
 .orbit-origin i { position: absolute; inset: 4px; border-radius: 50%; background: #e76f51; }
 .node-position { opacity: 0; animation: node-reveal .55s cubic-bezier(.2,.8,.2,1) var(--node-delay) forwards; }
 .node-drift { transform-style: preserve-3d; animation: card-drift var(--float-duration) ease-in-out var(--float-delay) infinite; }
-.node-position.is-focused { z-index: 100 !important; transform: translate(-50%,-50%) translateZ(210px) scale(1.05); }
+.node-position.is-focused { left: 50% !important; top: 50% !important; z-index: 100 !important; transform: translate(-50%,-50%) translateZ(145px) scale(1.08); }
 .node-position.is-focused .node-drift { animation-play-state: paused; }
 .node-position.is-focused .work-node { border-color: #e76f51; box-shadow: 0 12px 30px #00000029; }
 .work-node { display: block; width: 86px; min-height: 78px; padding: 0; overflow: hidden; border: 1px solid #262626; background: #fff; color: #222; text-align: left; cursor: pointer; box-shadow: 0 3px 7px #00000010; transition: transform .16s, box-shadow .16s, border-color .16s; }
