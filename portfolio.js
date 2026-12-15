@@ -594,7 +594,9 @@
     const pitchRad = pitch * Math.PI / 180;
     const focusDistance = 150;
     const focusedOffsets = new Map();
+    const cameraDepths = new Map();
     document.querySelectorAll('.node-position').forEach(holder => {
+      holder.classList.remove('is-occluded');
       const x = Number(holder.dataset.sphereX || 0);
       const y = Number(holder.dataset.sphereY || 0);
       const z = Number(holder.dataset.sphereZ || 0);
@@ -617,7 +619,9 @@
       holder.style.zIndex = String(Math.round(cameraDepth * 10 + 3000));
       const billboard = $('.node-drift', holder);
       if (billboard) billboard.style.transform = 'rotateZ(' + (-yaw) + 'deg) rotateX(' + (-pitch) + 'deg)';
-      focusedOffsets.set(holder.querySelector('.work-node')?.dataset.workId, { x: focusX, y: focusY, z: focusZ, active: isFocused });
+      const workId = holder.querySelector('.work-node')?.dataset.workId;
+      focusedOffsets.set(workId, { x: focusX, y: focusY, z: focusZ, active: isFocused });
+      cameraDepths.set(workId, cameraDepth);
     });
     orbitLinks.forEach((linkData, id) => {
       const focus = focusedOffsets.get(id) || { x: 0, y: 0, z: 0 };
@@ -636,6 +640,27 @@
       linkData.element.style.transform = 'rotateZ(' + angleZ + 'rad) rotateY(' + angleY + 'rad)';
       linkData.element.style.zIndex = String(Math.round(cameraDepth * 5 + 1000));
     });
+    const viewportRect = viewport.getBoundingClientRect();
+    const projectedCards = Array.from(document.querySelectorAll('.node-position'))
+      .filter(holder => !holder.classList.contains('is-back-side'))
+      .map(holder => {
+        const workId = holder.querySelector('.work-node')?.dataset.workId;
+        return { holder, workId, rect: holder.getBoundingClientRect(), depth: cameraDepths.get(workId) || 0, focused: Boolean(focusedOffsets.get(workId)?.active) };
+      })
+      .sort((a, b) => Number(b.focused) - Number(a.focused) || b.depth - a.depth);
+    const visibleRects = [];
+    const occludedIds = new Set();
+    projectedCards.forEach(card => {
+      const centerX = card.rect.left + card.rect.width / 2;
+      const centerY = card.rect.top + card.rect.height / 2;
+      const insideViewport = centerX >= viewportRect.left && centerX <= viewportRect.right && centerY >= viewportRect.top && centerY <= viewportRect.bottom;
+      const covered = visibleRects.some(rect => centerX >= rect.left && centerX <= rect.right && centerY >= rect.top && centerY <= rect.bottom);
+      if (!card.focused && (!insideViewport || covered)) {
+        card.holder.classList.add('is-occluded');
+        occludedIds.add(card.workId);
+      } else visibleRects.push(card.rect);
+    });
+    orbitLinks.forEach((linkData, id) => linkData.element.classList.toggle('is-occluded', occludedIds.has(id)));
   }
 
   function movePlayer(dx, dy) {
