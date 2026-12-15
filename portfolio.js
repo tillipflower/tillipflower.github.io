@@ -25,7 +25,7 @@
   let turns = 0;
   let player = { x: 1, y: 12 };
   let yaw = -8;
-  let pitch = 54;
+  let pitch = 36;
   let zoom = 1;
   let panX = 0;
   let panY = 0;
@@ -264,9 +264,15 @@
     const roomHeight = height * 0.94;
     const centerX = roomWidth / 2;
     const centerY = roomHeight / 2;
-    const radiusX = Math.max(90, Math.min(roomWidth * 0.43, roomWidth / 2 - 56));
-    const radiusY = Math.max(80, Math.min(roomHeight * 0.42, roomHeight / 2 - 54));
-    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    const cardWidth = width < 620 ? 64 : width < 1100 ? 80 : 86;
+    const cardHeight = width < 620 ? 76 : 92;
+    const edgeX = cardWidth / 2 + Math.min(18, width * 0.035);
+    const edgeY = cardHeight / 2 + Math.min(22, height * 0.045);
+    const minX = edgeX;
+    const maxX = Math.max(minX + 1, roomWidth - edgeX);
+    const minY = edgeY;
+    const maxY = Math.max(minY + 1, roomHeight - edgeY);
+    const positions = [];
     const routes = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     routes.classList.add('orbit-routes');
     routes.setAttribute('viewBox', '0 0 ' + roomWidth + ' ' + roomHeight);
@@ -278,17 +284,34 @@
     origin.appendChild(document.createElement('i'));
     room.append(routes, origin);
     items.forEach((work, i) => {
-      const radius = Math.sqrt((i + 0.5) / Math.max(1, items.length));
-      const angle = i * goldenAngle - Math.PI / 2;
+      let seed = 2166136261;
+      for (const character of work.id) seed = Math.imul(seed ^ character.charCodeAt(0), 16777619) >>> 0;
+      const random = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      let placement = null;
+      let bestClearance = -1;
+      for (let attempt = 0; attempt < 180; attempt++) {
+        const candidate = { x: minX + random() * (maxX - minX), y: minY + random() * (maxY - minY) };
+        if (Math.hypot(candidate.x - centerX, candidate.y - centerY) < cardWidth * 0.72) continue;
+        const clearance = positions.length ? Math.min(...positions.map(point => Math.max(Math.abs(candidate.x - point.x) / (cardWidth + 12), Math.abs(candidate.y - point.y) / (cardHeight + 14)))) : 1;
+        if (clearance > bestClearance) {
+          placement = candidate;
+          bestClearance = clearance;
+        }
+      }
+      if (!placement) placement = { x: minX + random() * (maxX - minX), y: minY + random() * (maxY - minY) };
+      positions.push(placement);
       const holder = workNode(work, 'node-position');
-      const offsetX = Math.cos(angle) * radiusX * radius;
-      const offsetY = Math.sin(angle) * radiusY * radius;
-      const endX = centerX + offsetX;
-      const endY = centerY + offsetY;
+      const endX = placement.x;
+      const endY = placement.y;
+      const offsetX = endX - centerX;
+      const offsetY = endY - centerY;
       const dx = endX - centerX;
       const dy = endY - centerY;
       const length = Math.hypot(dx, dy) || 1;
-      const bend = (i % 2 ? 1 : -1) * Math.min(32, length * 0.13);
+      const bend = (random() < 0.5 ? 1 : -1) * Math.min(44, length * 0.18);
       const controlX = centerX + dx * 0.52 - dy / length * bend;
       const controlY = centerY + dy * 0.52 + dx / length * bend;
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -301,13 +324,14 @@
       routes.appendChild(path);
       holder.style.setProperty('--node-x', 'calc(50% + ' + offsetX + 'px)');
       holder.style.setProperty('--node-y', 'calc(50% + ' + offsetY + 'px)');
-      holder.style.setProperty('--node-z', (Math.round((0.5 - radius) * 140) + ((i * 47) % 50 - 25)) + 'px');
-      holder.style.setProperty('--node-order', String(20 - i));
+      const depth = Math.round((random() - 0.5) * 130);
+      holder.style.setProperty('--node-z', depth + 'px');
+      holder.style.setProperty('--node-order', String(depth + 100));
       holder.style.setProperty('--node-delay', Math.min(i * 45, 700) + 'ms');
-      holder.style.setProperty('--float-duration', (5.8 + (i % 5) * 0.55) + 's');
-      holder.style.setProperty('--float-delay', (-0.65 * (i % 7)) + 's');
-      holder.style.setProperty('--card-tilt', (((i * 31) % 7) - 3) * 0.55 + 'deg');
-      holder.style.setProperty('--float-x', (((i * 17) % 13) - 6) + 'px');
+      holder.style.setProperty('--float-duration', (5.6 + random() * 2.8) + 's');
+      holder.style.setProperty('--float-delay', (-random() * 5) + 's');
+      holder.style.setProperty('--card-tilt', (((random() * 2) - 1) * 2.2) + 'deg');
+      holder.style.setProperty('--float-x', (((random() * 2) - 1) * 8) + 'px');
       if (work.id === focusedId) holder.classList.add('is-focused');
       const drift = document.createElement('div');
       drift.className = 'node-drift';
@@ -677,7 +701,7 @@
   });
   viewport.addEventListener('dblclick', event => {
     if (mode !== '3d' || event.target.closest('button')) return;
-    yaw = -8; pitch = 54; zoom = 1; panX = 0; panY = 0;
+    yaw = -8; pitch = 36; zoom = 1; panX = 0; panY = 0;
     const room = $('.spatial-room');
     if (room) room.style.transformOrigin = '50% 50%';
     applyOrbit();
