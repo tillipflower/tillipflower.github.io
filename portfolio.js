@@ -21,7 +21,7 @@
   let lastTap = { id: '', time: 0 };
   let seen = new Set();
   let turns = 0;
-  let player = { x: 2, y: 7 };
+  let player = { x: 1, y: 12 };
   let yaw = -8;
   let pitch = 54;
   let zoom = 1;
