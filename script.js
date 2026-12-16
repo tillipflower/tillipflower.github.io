@@ -295,34 +295,25 @@ menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
     const frameScale = pointer.lastFrame ? Math.min(1.7, (time - pointer.lastFrame) / 16.67) : 1;
     pointer.lastFrame = time;
 
-    const dx = pointer.goalX - pointer.x;
-    const dy = pointer.goalY - pointer.y;
-    const distance = Math.hypot(dx, dy);
+    const mark = cursor.querySelector('.cursor-mark');
+    const markRect = mark.getBoundingClientRect();
+    const nextX = markRect.left + markRect.width * .5;
+    const nextY = markRect.top + markRect.height * .5;
+    pointer.vx = (nextX - pointer.x) / frameScale;
+    pointer.vy = (nextY - pointer.y) / frameScale;
+    pointer.x = nextX;
+    pointer.y = nextY;
+    pointer.speed = Math.min(1, Math.hypot(pointer.vx, pointer.vy) / WALK_SPEED);
+
+    const distance = Math.hypot(pointer.goalX - pointer.x, pointer.goalY - pointer.y);
     if (pointer.mode === 'click' && distance < 10) {
       pointer.mode = 'wander';
       pointer.nextWanderAt = time + 900 + Math.random() * 1100;
       label.textContent = 'WALK';
     } else if (pointer.mode === 'wander' && distance < 12) {
-      if (!pointer.nextWanderAt) pointer.nextWanderAt = time + 550 + Math.random() * 1200;
+      if (!pointer.nextWanderAt) pointer.nextWanderAt = time + 900 + Math.random() * 1100;
       else if (time >= pointer.nextWanderAt) chooseRandomGoal();
     }
-
-    const maxSpeed = WALK_SPEED;
-    const desiredSpeed = distance > 2 ? Math.min(maxSpeed, Math.sqrt(distance) * .075) : 0;
-    const desiredVX = distance > 2 ? dx / distance * desiredSpeed : 0;
-    const desiredVY = distance > 2 ? dy / distance * desiredSpeed : 0;
-    const response = Math.min(.28, (reduceMotion ? .06 : .075) * frameScale);
-    pointer.vx += (desiredVX - pointer.vx) * response;
-    pointer.vy += (desiredVY - pointer.vy) * response;
-    pointer.x += pointer.vx * frameScale;
-    pointer.y += pointer.vy * frameScale;
-    pointer.speed = Math.min(1, Math.hypot(pointer.vx, pointer.vy) / WALK_SPEED);
-    if (distance < 2 && Math.hypot(pointer.vx, pointer.vy) < .13) {
-      pointer.x = pointer.goalX;
-      pointer.y = pointer.goalY;
-      pointer.vx = pointer.vy = 0;
-    }
-    cursor.style.transform = 'translate3d(' + pointer.x + 'px,' + pointer.y + 'px,0)';
 
     if (!pointer.arms.length) seedArms(pointer.x, pointer.y, time);
     const damping = reduceMotion ? .84 : .948;
@@ -395,6 +386,13 @@ menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
     if (!pointer.frame) pointer.frame = requestAnimationFrame(animate);
   }
 
+  function moveCursorToGoal() {
+    const distance = Math.hypot(pointer.goalX - pointer.x, pointer.goalY - pointer.y);
+    const walkSeconds = Math.min(18, Math.max(3.5, distance / 82));
+    cursor.style.transition = 'opacity .16s ease, transform ' + walkSeconds.toFixed(2) + 's cubic-bezier(.35,.05,.65,.95)';
+    cursor.style.transform = 'translate3d(' + pointer.goalX + 'px,' + pointer.goalY + 'px,0)';
+  }
+
   function chooseRandomGoal() {
     const margin = 28;
     const top = Math.min(76, Math.max(16, height * .12));
@@ -410,6 +408,7 @@ menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
     pointer.goalY = y;
     pointer.mode = 'wander';
     pointer.nextWanderAt = 0;
+    moveCursorToGoal();
   }
 
   function setWalkDestination(x, y) {
@@ -419,12 +418,16 @@ menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
     pointer.mode = 'click';
     pointer.nextWanderAt = 0;
     label.textContent = 'FOLLOW';
+    moveCursorToGoal();
   }
 
   resizeCanvas();
   window.addEventListener('resize', resizeCanvas, { passive: true });
   pointer.x = width * .5;
   pointer.y = height * .48;
+  cursor.style.transition = 'none';
+  cursor.style.transform = 'translate3d(' + pointer.x + 'px,' + pointer.y + 'px,0)';
+  void cursor.offsetWidth;
   pointer.initialized = true;
   chooseRandomGoal();
   cursor.classList.add('is-visible');
@@ -437,6 +440,10 @@ menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
+      const markRect = cursor.querySelector('.cursor-mark').getBoundingClientRect();
+      pointer.x = markRect.left + markRect.width * .5;
+      pointer.y = markRect.top + markRect.height * .5;
+      pointer.vx = pointer.vy = pointer.speed = 0;
       pointer.lastFrame = 0;
       startAnimation();
     }
