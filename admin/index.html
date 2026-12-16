@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>จัดการผลงาน | TILLIP</title>
-  <link rel="stylesheet" href="/admin/admin.css?v=1">
+  <link rel="stylesheet" href="/admin/admin.css?v=2">
 </head>
 <body class="admin-body">
   <header class="admin-header">
@@ -103,12 +103,27 @@
             <label>สรุปสั้น
               <textarea id="work-summary" rows="2" maxlength="500"></textarea>
             </label>
-            <label>รายละเอียด <span class="field-note">แยกแต่ละย่อหน้าด้วยการขึ้นบรรทัดใหม่</span>
-              <textarea id="work-details" rows="5"></textarea>
+            <label>รายละเอียดงาน
+              <div class="rich-toolbar" role="toolbar" aria-label="จัดรูปแบบข้อความ">
+                <button type="button" data-rich-command="bold" aria-label="ตัวหนา"><strong>B</strong></button>
+                <button type="button" data-rich-command="italic" aria-label="ตัวเอียง"><em>I</em></button>
+                <button type="button" data-rich-command="formatBlock" data-rich-value="h3" aria-label="หัวข้อ">H</button>
+                <button type="button" data-rich-command="insertUnorderedList" aria-label="รายการหัวข้อ">• list</button>
+                <button type="button" data-rich-link aria-label="เพิ่มลิงก์">↗ link</button>
+              </div>
+              <div id="work-details" class="rich-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="รายละเอียดงาน"></div>
+              <span class="field-note">เลือกข้อความแล้วกดปุ่มจัดรูปแบบ พิมพ์หลายย่อหน้าได้เหมือนตัวแก้ไขบทความ</span>
             </label>
             <label>ภาพหน้าปก (URL)
-              <input id="work-cover" type="url" placeholder="https://…">
+              <input id="work-cover" type="url" placeholder="ใส่ URL หรือเลือกภาพจากเครื่องด้านล่าง">
             </label>
+            <section class="image-uploader" aria-label="รูปภาพผลงาน">
+              <label>เพิ่มรูปจากเครื่อง
+                <input id="work-images" type="file" accept="image/*" multiple>
+              </label>
+              <p class="field-note">รูปจะถูกย่อขนาดและอัปโหลดไปเก็บในคลังเว็บไซต์เมื่อกดเผยแพร่</p>
+              <div id="work-image-previews" class="work-image-previews"></div>
+            </section>
             <label>ลิงก์ภายนอก <span class="field-note">หนึ่งรายการต่อบรรทัด: ชื่อ | URL</span>
               <textarea id="work-links" rows="3" placeholder="Watch performance | https://youtu.be/…"></textarea>
             </label>
@@ -132,6 +147,6 @@
   </main>
 
   <script src="/portfolio-data.js?v=1"></script>
-  <script src="/admin/admin.js?v=1"></script>
+  <script src="/admin/admin.js?v=2"></script>
 </body>
 </html>
