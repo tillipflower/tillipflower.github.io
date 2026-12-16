@@ -12,6 +12,7 @@
   };
 
   function safeUrl(value) {
+    if (!value) return '';
     try {
       const url = new URL(value, location.origin + '/');
       return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
@@ -140,6 +141,36 @@
     works.filter(work => work.type === 'videos').forEach(work => content.appendChild(renderVideoArchive(work)));
   }
 
+  function updateHomeWorkLists(data) {
+    const home = $('.home-content');
+    if (!home) return;
+    home.querySelectorAll('.home-list').forEach(section => section.remove());
+    (data.categories || []).forEach(category => {
+      const projects = (data.works || []).filter(work => work.category === category.id && work.type === 'project');
+      if (!projects.length) return;
+      const section = textNode('section', 'home-list');
+      section.appendChild(textNode('h2', '', category.name || category.id));
+      const byYear = new Map();
+      projects.forEach(work => {
+        const year = work.year || '—';
+        if (!byYear.has(year)) byYear.set(year, []);
+        byYear.get(year).push(work);
+      });
+      byYear.forEach((yearWorks, year) => {
+        const row = textNode('div', 'year-row');
+        row.appendChild(textNode('span', '', year));
+        const entries = document.createElement('div');
+        yearWorks.forEach(work => {
+          entries.appendChild(textNode('p', '', work.title));
+          if (work.meta) entries.appendChild(textNode('small', '', work.meta));
+        });
+        row.appendChild(entries);
+        section.appendChild(row);
+      });
+      home.appendChild(section);
+    });
+  }
+
   function currentCategory(categories) {
     const current = cleanPath(location.pathname);
     return categories.find(category => {
@@ -154,6 +185,7 @@
       const data = await helper.load();
       updateNavigation(data.categories || helper.DEFAULT_CATEGORIES);
       if (data.source !== 'canonical') return;
+      updateHomeWorkLists(data);
       const category = currentCategory(data.categories || []);
       if (!category) return;
       const works = (data.works || []).filter(work => work.category === category.id);
