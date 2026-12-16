@@ -213,6 +213,12 @@
         mapWorld.targetYaw = Math.atan2(-point.x, point.z);
         const rotatedZ = -point.x * Math.sin(mapWorld.targetYaw) + point.z * Math.cos(mapWorld.targetYaw);
         mapWorld.targetPitch = Math.max(-1.05, Math.min(1.05, Math.atan2(point.y, rotatedZ)));
+        if (mapWorld.reducedMotion) {
+          yaw = mapWorld.targetYaw;
+          pitch = mapWorld.targetPitch;
+          mapWorld.targetYaw = null;
+          mapWorld.targetPitch = null;
+        }
       }
     }
     applyOrbit();
@@ -360,14 +366,20 @@
 
     function resize() {
       const rect = viewport.getBoundingClientRect();
-      world.width = Math.max(1, rect.width);
-      world.height = Math.max(1, rect.height);
-      world.dpr = Math.min(window.devicePixelRatio || 1, 1.35);
-      canvas.width = Math.round(world.width * world.dpr);
-      canvas.height = Math.round(world.height * world.dpr);
-      canvas.style.width = world.width + 'px';
-      canvas.style.height = world.height + 'px';
-      ctx.setTransform(world.dpr, 0, 0, world.dpr, 0, 0);
+      const nextWidth = Math.max(1, rect.width);
+      const nextHeight = Math.max(1, rect.height);
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 1.35);
+      const changed = nextWidth !== world.width || nextHeight !== world.height || nextDpr !== world.dpr;
+      world.width = nextWidth;
+      world.height = nextHeight;
+      world.dpr = nextDpr;
+      if (changed) {
+        canvas.width = Math.round(world.width * world.dpr);
+        canvas.height = Math.round(world.height * world.dpr);
+        canvas.style.width = world.width + 'px';
+        canvas.style.height = world.height + 'px';
+        ctx.setTransform(world.dpr, 0, 0, world.dpr, 0, 0);
+      }
     }
 
     function project(point, lift) {
@@ -416,7 +428,6 @@
 
     function drawScene(time) {
       if (!canvas.isConnected || mapWorld !== world) return;
-      resize();
       const w = world.width, h = world.height;
       const cx = w * .5 + panX, cy = h * .51 + panY;
       ctx.clearRect(0, 0, w, h);
@@ -716,7 +727,7 @@
     else renderRogue(items);
     const hint = $('#stage-hint');
     hint.hidden = mode === 'table';
-    hint.textContent = mode === '3d' ? 'DRAG TO PAN · CLICK A WORK TO READ · + / − TO ZOOM' : mode === 'rogue' ? 'ARROWS / WASD TO WALK · ENTER / Z / X TO OPEN' : 'CLICK A WORK TO READ';
+    hint.textContent = mode === '3d' ? 'DRAG TO ROTATE · SHIFT / RIGHT DRAG TO PAN · CLICK A WORK TO READ · + / − TO ZOOM' : mode === 'rogue' ? 'ARROWS / WASD TO WALK · ENTER / Z / X TO OPEN' : 'CLICK A WORK TO READ';
     $('#stage-controls').hidden = mode !== '3d';
     updateStatus();
   }
