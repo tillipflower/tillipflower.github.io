@@ -411,3 +411,12 @@ body.map-walker-active #portfolio-cursor,body.map-walker-active .liquid-cursor-c
 @media (max-width: 620px) {
   .world-walker { width: 174px; height: 87px; }
 }
+
+
+/* Use the same roaming green octopus from Contact across the whole site. */
+body.map-walker-active #portfolio-cursor,
+body.map-walker-active .liquid-cursor-canvas {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+body.map-walker-active .world-walker { display: none !important; }
