@@ -269,6 +269,7 @@
     button.addEventListener('focus', () => selectWork(work, false));
     button.addEventListener('click', () => {
       selectWork(work);
+      if (mode === '3d' && mapWorld && mapWorld.walkToWork) mapWorld.walkToWork(work);
       focusWorkCard(work);
       window.clearTimeout(openDetailsTimer);
       openDetailsTimer = window.setTimeout(() => openDetails(work), 420);
@@ -304,6 +305,7 @@
 
   function render3d(items) {
     if (mapWorld && mapWorld.raf) cancelAnimationFrame(mapWorld.raf);
+    if (mapWorld && mapWorld.walkerRaf) cancelAnimationFrame(mapWorld.walkerRaf);
     const field = document.createElement('div');
     field.className = 'space-field map-field';
     const scene = document.createElement('div');
@@ -349,6 +351,8 @@
       return { work: work, holder: holder, unit: { x: x, y: y, z: z }, focus: 0, projection: null };
     });
     scene.appendChild(canvas);
+    const walker = makeWorldWalker();
+    scene.appendChild(walker);
     field.appendChild(scene);
     stageContent.appendChild(field);
 
@@ -358,6 +362,15 @@
       canvas: canvas,
       ctx: ctx,
       nodes: nodes,
+      walker: walker,
+      walkerRaf: 0,
+      walkerCurrent: null,
+      walkerFrom: null,
+      walkerTo: null,
+      walkerStart: 0,
+      walkerDuration: 0,
+      walkerPauseUntil: 0,
+      walkerResting: true,
       particles: particles,
       width: 0,
       height: 0,
@@ -413,6 +426,116 @@
         scale: perspective * zoom,
         visible: z2 > -rz * .12
       };
+    }
+
+    function cameraToWorldPoint(x, y, z) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const y1 = y * cp + z * sp;
+      const z1 = -y * sp + z * cp;
+      return { x: x * cy - z1 * sy, y: y1, z: x * sy + z1 * cy };
+    }
+
+    function randomWalkerPoint(forceFront) {
+      if (!forceFront && Math.random() < .28) {
+        const vertical = Math.random() * 2 - 1;
+        const angle = Math.random() * Math.PI * 2;
+        const ring = Math.sqrt(1 - vertical * vertical);
+        return { x: ring * Math.cos(angle), y: vertical, z: ring * Math.sin(angle) };
+      }
+      const angle = Math.random() * Math.PI * 2;
+      const radius = Math.sqrt(Math.random()) * .76;
+      return cameraToWorldPoint(Math.cos(angle) * radius, Math.sin(angle) * radius, Math.sqrt(1 - radius * radius));
+    }
+
+    function beginWalkerTrip(target, time) {
+      if (!world.walkerCurrent) world.walkerCurrent = { ...target };
+      world.walkerFrom = { ...world.walkerCurrent };
+      world.walkerTo = target;
+      const dot = Math.max(-1, Math.min(1,
+        world.walkerFrom.x * target.x + world.walkerFrom.y * target.y + world.walkerFrom.z * target.z
+      ));
+      const arc = Math.acos(dot) * Math.min(world.width * .4, world.height * .42);
+      world.walkerDuration = Math.max(850, Math.min(6500, arc / 44 * 1000));
+      world.walkerStart = time || performance.now();
+      world.walkerPauseUntil = 0;
+      world.walkerResting = false;
+      walker.classList.add('is-walking');
+    }
+
+    function interpolateWalker(from, to, progress) {
+      const dot = Math.max(-1, Math.min(1, from.x * to.x + from.y * to.y + from.z * to.z));
+      const angle = Math.acos(dot);
+      if (angle < .001) return { ...to };
+      const sine = Math.sin(angle) || 1;
+      const a = Math.sin((1 - progress) * angle) / sine;
+      const b = Math.sin(progress * angle) / sine;
+      return { x: from.x * a + to.x * b, y: from.y * a + to.y * b, z: from.z * a + to.z * b };
+    }
+
+    function walkToScreenPoint(clientX, clientY) {
+      const rect = viewport.getBoundingClientRect();
+      const sceneRect = scene.getBoundingClientRect();
+      const rx = Math.min(world.width * .425, world.height * .76);
+      const ry = Math.min(world.height * .415, world.width * .42);
+      let x = (clientX - sceneRect.left - (world.width * .5 + panX)) / Math.max(1, rx * zoom);
+      let y = -(clientY - sceneRect.top - (world.height * .51 + panY)) / Math.max(1, ry * zoom);
+      const radius = Math.hypot(x, y);
+      if (radius > .76) { x *= .76 / radius; y *= .76 / radius; }
+      beginWalkerTrip(cameraToWorldPoint(x, y, Math.sqrt(Math.max(.01, 1 - x * x - y * y))));
+      addLog('WALKER / FOLLOWING YOUR TAP');
+    }
+
+    function updateWalker(time) {
+      if (!walker.isConnected || mapWorld !== world) return;
+      if (!world.walkerCurrent) {
+        world.walkerCurrent = randomWalkerPoint();
+        world.walkerFrom = { ...world.walkerCurrent };
+        world.walkerTo = { ...world.walkerCurrent };
+        world.walkerPauseUntil = time + 700;
+        world.walkerResting = true;
+      }
+      if (world.walkerResting && time >= world.walkerPauseUntil) {
+        beginWalkerTrip(randomWalkerPoint(), time);
+      } else if (!world.walkerResting && world.walkerTo) {
+        const progress = Math.min(1, (time - world.walkerStart) / world.walkerDuration);
+        const eased = progress * progress * (3 - 2 * progress);
+        world.walkerCurrent = interpolateWalker(world.walkerFrom, world.walkerTo, eased);
+        if (progress >= 1) {
+          world.walkerCurrent = { ...world.walkerTo };
+          world.walkerResting = true;
+          world.walkerPauseUntil = time + 850 + Math.random() * 1150;
+          walker.classList.remove('is-walking');
+        }
+      }
+      const point = project(world.walkerCurrent, .025);
+      walker.style.left = point.x + 'px';
+      walker.style.top = point.y + 'px';
+      walker.style.zIndex = String(Math.round(160 + point.depth));
+      walker.style.visibility = point.visible ? 'visible' : 'hidden';
+      walker.style.transform = 'translate(-50%,-50%) scale(' + Math.max(.56, Math.min(1.25, .78 * point.scale)) + ')';
+      if (!world.walkerResting && point.visible) {
+        const dx = point.x - (world.walkerScreenX || point.x);
+        const dy = point.y - (world.walkerScreenY || point.y);
+        if (Math.hypot(dx, dy) > .35) walker.style.setProperty('--walker-angle', Math.atan2(dy, dx) * 180 / Math.PI + 'deg');
+      }
+      world.walkerScreenX = point.x;
+      world.walkerScreenY = point.y;
+      world.walkerRaf = requestAnimationFrame(updateWalker);
+    }
+
+    world.walkToScreen = walkToScreenPoint;
+    world.walkToWork = function(work) {
+      const record = nodes.find(item => item.work.id === work.id);
+      if (record) beginWalkerTrip({ ...record.unit });
+    };
+
+    function makeWorldWalker() {
+      const actor = document.createElement('div');
+      actor.className = 'world-walker';
+      actor.setAttribute('aria-hidden', 'true');
+      actor.innerHTML = '<svg class="walker-figure" viewBox="0 0 120 78" focusable="false"><defs><linearGradient id="walker-skin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4ffb4"/><stop offset=".34" stop-color="#65f32c"/><stop offset=".72" stop-color="#1aa91d"/><stop offset="1" stop-color="#075216"/></linearGradient><radialGradient id="walker-eye"><stop offset="0" stop-color="#fff"/><stop offset=".42" stop-color="#d9ffe1"/><stop offset="1" stop-color="#789987"/></radialGradient></defs><ellipse class="walker-shadow" cx="60" cy="66" rx="28" ry="5"/><g class="walker-tentacles"><path class="walker-limb" d="M50 39 C39 33 41 19 30 14 C19 9 19 23 10 27"/><path class="walker-limb" d="M70 39 C81 33 79 19 90 14 C101 9 101 23 110 27"/><path class="walker-limb" d="M49 45 C37 49 40 61 29 65 C19 69 18 57 9 59"/><path class="walker-limb" d="M71 45 C83 49 80 61 91 65 C101 69 102 57 111 59"/><path class="walker-highlight" d="M50 38 C39 32 41 18 30 13 C19 8 19 22 10 26"/><path class="walker-highlight" d="M70 38 C81 32 79 18 90 13 C101 8 101 22 110 26"/><path class="walker-highlight" d="M49 44 C37 48 40 60 29 64 C19 68 18 56 9 58"/><path class="walker-highlight" d="M71 44 C83 48 80 60 91 64 C101 68 102 56 111 58"/><circle class="walker-sucker" cx="28" cy="18" r="2.2"/><circle class="walker-sucker" cx="92" cy="18" r="2.2"/><circle class="walker-sucker" cx="28" cy="61" r="2.2"/><circle class="walker-sucker" cx="92" cy="61" r="2.2"/></g><ellipse class="walker-head" cx="60" cy="42" rx="14" ry="12"/><ellipse class="walker-eye" cx="60" cy="40" rx="7" ry="8"/><circle class="walker-pupil" cx="62" cy="40" r="2.4"/><path class="walker-glint" d="M57 37 Q59 34 62 36"/></svg><span class="walker-label">WALK</span>';
+      return actor;
     }
 
     function traceSpherePath(points, color, lineWidth, alpha) {
@@ -538,7 +661,13 @@
     world.draw = () => drawScene(performance.now());
     world.fit = resize;
     resize();
+    world.walkerCurrent = randomWalkerPoint(true);
+    world.walkerFrom = { ...world.walkerCurrent };
+    world.walkerTo = { ...world.walkerCurrent };
+    world.walkerPauseUntil = performance.now() + 750;
+    world.walkerResting = true;
     drawScene(performance.now());
+    world.walkerRaf = requestAnimationFrame(updateWalker);
     if (!world.reducedMotion) world.raf = requestAnimationFrame(animate);
   }
 
@@ -714,6 +843,9 @@
 
   function renderStage() {
     const items = visibleWorks();
+    if (mapWorld && mapWorld.raf) cancelAnimationFrame(mapWorld.raf);
+    if (mapWorld && mapWorld.walkerRaf) cancelAnimationFrame(mapWorld.walkerRaf);
+    mapWorld = null;
     stageContent.replaceChildren();
     stageContent.className = 'stage-content view-' + mode;
     if (!items.length) {
@@ -733,7 +865,7 @@
     else renderRogue(items);
     const hint = $('#stage-hint');
     hint.hidden = mode === 'table';
-    hint.textContent = mode === '3d' ? 'DRAG TO ROTATE · SHIFT / RIGHT DRAG TO PAN · CLICK A WORK TO READ · + / − TO ZOOM' : mode === 'rogue' ? 'ARROWS / WASD TO WALK · ENTER / Z / X TO OPEN' : 'CLICK A WORK TO READ';
+    hint.textContent = mode === '3d' ? 'TAP THE MAP TO GUIDE THE WALKER · IT WANDERS WHEN IDLE · DRAG TO ROTATE · + / − TO ZOOM' : mode === 'rogue' ? 'ARROWS / WASD TO WALK · ENTER / Z / X TO OPEN' : 'CLICK A WORK TO READ';
     $('#stage-controls').hidden = mode !== '3d';
     updateStatus();
   }
@@ -983,7 +1115,14 @@
     }
     applyOrbit();
   });
-  viewport.addEventListener('pointerup', () => { dragState = null; viewport.classList.remove('is-manipulating'); });
+  viewport.addEventListener('pointerup', event => {
+    const wasTap = dragState && Math.hypot(event.clientX - dragState.x, event.clientY - dragState.y) < 7;
+    dragState = null;
+    viewport.classList.remove('is-manipulating');
+    if (wasTap && mode === '3d' && !event.target.closest('button') && mapWorld && mapWorld.walkToScreen) {
+      mapWorld.walkToScreen(event.clientX, event.clientY);
+    }
+  });
   viewport.addEventListener('pointercancel', () => { dragState = null; viewport.classList.remove('is-manipulating'); });
   viewport.addEventListener('contextmenu', event => { if (mode === '3d') event.preventDefault(); });
   viewport.addEventListener('wheel', event => {
