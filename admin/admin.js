@@ -11,6 +11,8 @@
   let editingNewWork = false;
   let initialized = false;
   let baselinePublishedData = null;
+  let galleryDraft = [];
+  const pendingImages = new Map();
 
   const deepCopy = value => JSON.parse(JSON.stringify(value));
   const categoryName = id => (categories.find(item => item.id === id) || {}).name || id || '—';
@@ -23,6 +25,187 @@
     const parts = line.split('|').map(part => part.trim());
     return parts;
   });
+
+  const RICH_TAGS = new Set(['P', 'DIV', 'BR', 'STRONG', 'B', 'EM', 'I', 'UL', 'OL', 'LI', 'H3', 'BLOCKQUOTE', 'A', 'IMG']);
+  function safeRichUrl(value) {
+    if (String(value || '').startsWith('blob:')) return String(value);
+    try {
+      const url = new URL(value, location.origin + '/');
+      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
+    } catch (_) { return ''; }
+  }
+  function sanitizeRichHtml(value) {
+    const parsed = new DOMParser().parseFromString(String(value || ''), 'text/html');
+    const output = document.createElement('div');
+    const copyChildren = (source, target) => Array.from(source.childNodes).forEach(child => {
+      if (child.nodeType === Node.TEXT_NODE) {
+        target.appendChild(document.createTextNode(child.textContent || ''));
+        return;
+      }
+      if (child.nodeType !== Node.ELEMENT_NODE) return;
+      const tag = child.tagName.toUpperCase();
+      if (!RICH_TAGS.has(tag)) { copyChildren(child, target); return; }
+      const clean = document.createElement(tag.toLowerCase());
+      if (tag === 'A') {
+        const href = safeRichUrl(child.getAttribute('href') || '');
+        if (!href) { copyChildren(child, target); return; }
+        clean.href = href;
+        clean.target = '_blank';
+        clean.rel = 'noopener noreferrer';
+      }
+      if (tag === 'IMG') {
+        const src = safeRichUrl(child.getAttribute('src') || '');
+        if (!src) return;
+        clean.src = src;
+        clean.alt = child.getAttribute('alt') || '';
+        clean.loading = 'lazy';
+      }
+      copyChildren(child, clean);
+      target.appendChild(clean);
+    });
+    copyChildren(parsed.body, output);
+    return output.innerHTML;
+  }
+  function escapeHtml(value) {
+    return String(value || '').replace(/[&<>"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character]);
+  }
+  function detailsToHtml(details) {
+    return (Array.isArray(details) ? details : []).map(line => '<p>' + escapeHtml(line) + '</p>').join('');
+  }
+  function richHtmlToLines(html) {
+    const container = document.createElement('div');
+    container.innerHTML = sanitizeRichHtml(html);
+    return Array.from(container.children).map(node => (node.innerText || node.textContent || '').trim()).filter(Boolean);
+  }
+  function renderImagePreviews() {
+    const target = $('#work-image-previews');
+    target.replaceChildren();
+    galleryDraft.forEach((item, index) => {
+      const figure = document.createElement('figure');
+      figure.className = 'work-image-preview';
+      const image = document.createElement('img');
+      image.src = item.src || '';
+      image.alt = item.title || '';
+      figure.appendChild(image);
+      const caption = document.createElement('figcaption');
+      caption.textContent = item.title || 'Portfolio image';
+      figure.appendChild(caption);
+      const insert = document.createElement('button');
+      insert.type = 'button';
+      insert.textContent = 'แทรกในข้อความ';
+      insert.addEventListener('click', () => {
+        $('#work-details').focus();
+        document.execCommand('insertImage', false, item.src);
+      });
+      figure.appendChild(insert);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'ลบรูป';
+      remove.setAttribute('aria-label', 'ลบรูป ' + (item.title || ''));
+      remove.addEventListener('click', () => {
+        if (item.uploadId) {
+          const list = pendingImages.get(selectedWorkId) || [];
+          const pending = list.find(entry => entry.uploadId === item.uploadId);
+          if (pending) URL.revokeObjectURL(pending.preview);
+          pendingImages.set(selectedWorkId, list.filter(entry => entry.uploadId !== item.uploadId));
+        }
+        $('#work-details').querySelectorAll('img').forEach(embedded => {
+          if (embedded.getAttribute('src') === item.src) embedded.remove();
+        });
+        galleryDraft.splice(index, 1);
+        renderImagePreviews();
+      });
+      figure.appendChild(remove);
+      target.appendChild(figure);
+    });
+    target.hidden = galleryDraft.length === 0;
+  }
+  function addImageFiles(fileList) {
+    const files = Array.from(fileList || []).filter(file => file.type.startsWith('image/'));
+    if (!files.length || !selectedWorkId) return;
+    const pending = pendingImages.get(selectedWorkId) || [];
+    files.forEach(file => {
+      const uploadId = 'img-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+      const preview = URL.createObjectURL(file);
+      const title = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+      pending.push({ uploadId: uploadId, file: file, preview: preview, title: title, uploadedSrc: '' });
+      galleryDraft.push({ title: title, src: preview, uploadId: uploadId });
+    });
+    pendingImages.set(selectedWorkId, pending);
+    renderImagePreviews();
+    setStatus(files.length + ' รูปพร้อมอัปโหลด · กดบันทึกและเผยแพร่เพื่อเก็บลงเว็บไซต์', '');
+  }
+  function safeFileStem(value) {
+    return String(value || 'portfolio').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'portfolio';
+  }
+  async function compressImage(file) {
+    if (!window.createImageBitmap) return { blob: file, extension: (file.name.split('.').pop() || 'jpg').toLowerCase() };
+    try {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const webp = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', .84));
+      if (webp && webp.size < file.size) return { blob: webp, extension: 'webp' };
+      return { blob: file, extension: (file.name.split('.').pop() || 'jpg').toLowerCase() };
+    } catch (_) {
+      return { blob: file, extension: (file.name.split('.').pop() || 'jpg').toLowerCase() };
+    }
+  }
+  async function blobToBase64(blob) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let binary = '';
+    for (let index = 0; index < bytes.length; index += 0x8000) binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+    return btoa(binary);
+  }
+  function contentsApiUrl(path) {
+    return 'https://api.github.com/repos/' + REPO + '/contents/' + path.split('/').map(encodeURIComponent).join('/');
+  }
+  async function uploadPortfolioImage(work, pending) {
+    if (pending.uploadedSrc) return pending.uploadedSrc;
+    const optimized = await compressImage(pending.file);
+    const filename = safeFileStem(work.id) + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7) + '.' + optimized.extension;
+    const path = 'assets/uploads/' + filename;
+    await githubRequest(contentsApiUrl(path), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Add portfolio image from admin', content: await blobToBase64(optimized.blob), branch: 'main' })
+    });
+    pending.uploadedSrc = '/' + path;
+    return pending.uploadedSrc;
+  }
+  async function portfolioWithUploadedImages() {
+    const output = deepCopy(works);
+    let total = 0;
+    pendingImages.forEach(items => { total += items.filter(item => !item.uploadedSrc).length; });
+    let complete = 0;
+    for (const work of output) {
+      const pending = pendingImages.get(work.id) || [];
+      const replacements = new Map();
+      work.gallery = Array.isArray(work.gallery) ? work.gallery : [];
+      for (const item of work.gallery) {
+        if (!item.uploadId) continue;
+        const upload = pending.find(entry => entry.uploadId === item.uploadId);
+        if (!upload) continue;
+        if (!upload.uploadedSrc) {
+          complete += 1;
+          setStatus('กำลังอัปโหลดรูป ' + complete + ' / ' + total + ' · ' + work.title, '');
+        }
+        const src = await uploadPortfolioImage(work, upload);
+        replacements.set(item.src, src);
+        item.src = src;
+        delete item.uploadId;
+      }
+      if (work.bodyHtml) replacements.forEach((src, preview) => { work.bodyHtml = work.bodyHtml.split(preview).join(src); });
+      if (work.cover && replacements.has(work.cover)) work.cover = replacements.get(work.cover);
+      if (!work.cover && work.gallery.length) work.cover = work.gallery[0].src;
+    }
+    return output;
+  }
 
   function setStatus(message, kind) {
     const pill = $('#content-status');
@@ -131,6 +314,10 @@
       : 'ลบหมวดหมู่ “' + category.name + '” หรือไม่?';
     if (!window.confirm(message)) return;
     categories = categories.filter(item => item.id !== category.id);
+    works.filter(work => work.category === category.id).forEach(work => {
+      (pendingImages.get(work.id) || []).forEach(item => URL.revokeObjectURL(item.preview));
+      pendingImages.delete(work.id);
+    });
     works = works.filter(work => work.category !== category.id);
     selectedWorkId = '';
     closeCategoryForm();
@@ -178,13 +365,21 @@
     $('#work-label').value = work.label || 'PROJECT';
     $('#work-meta').value = work.meta || '';
     $('#work-summary').value = work.summary || '';
-    $('#work-details').value = Array.isArray(work.details) ? work.details.join('\n') : '';
+    $('#work-details').innerHTML = sanitizeRichHtml(work.bodyHtml || detailsToHtml(work.details || []));
     $('#work-cover').value = work.cover || '';
     $('#work-links').value = (work.links || []).map(item => (item.title || 'Open link') + ' | ' + (item.href || '')).join('\n');
     $('#work-media').value = (work.archiveItems || []).map(item => {
       if (work.type === 'videos') return (item.title || '') + ' | ' + (item.href || '') + ' | ' + (item.src || '');
       return (item.title || '') + ' | ' + (item.src || item.url || '');
     }).join('\n');
+    galleryDraft = deepCopy(work.gallery || []);
+    const pending = pendingImages.get(work.id) || [];
+    const knownIds = new Set(galleryDraft.map(item => item.uploadId).filter(Boolean));
+    pending.forEach(item => {
+      if (!knownIds.has(item.uploadId)) galleryDraft.push({ title: item.title, src: item.preview, uploadId: item.uploadId });
+    });
+    renderImagePreviews();
+    $('#work-images').value = '';
     $('#work-id-note').textContent = work.id;
     $('#work-form-title').textContent = editingNewWork ? 'เพิ่มผลงานใหม่' : 'แก้ไขผลงาน';
     $('#delete-work').hidden = editingNewWork;
@@ -234,7 +429,10 @@
     } else if (type === 'videos') {
       archiveItems = parsePairs($('#work-media').value).map(parts => ({ title: parts[0] || '', href: parts[1] || '', src: parts[2] || '' })).filter(item => item.href);
     }
-    const cover = $('#work-cover').value.trim() || (archiveItems[0] && (archiveItems[0].src || '')) || current.cover || '';
+    const bodyHtml = sanitizeRichHtml($('#work-details').innerHTML);
+    const details = richHtmlToLines(bodyHtml);
+    const gallery = deepCopy(galleryDraft);
+    const cover = $('#work-cover').value.trim() || (gallery[0] && gallery[0].src) || (archiveItems[0] && (archiveItems[0].src || '')) || current.cover || '';
     return {
       ...current,
       id: selectedWorkId,
@@ -245,7 +443,9 @@
       year: $('#work-year').value.trim() || '—',
       label: $('#work-label').value.trim() || type.toUpperCase(),
       summary: $('#work-summary').value.trim(),
-      details: splitLines($('#work-details').value),
+      details: details,
+      bodyHtml: bodyHtml,
+      gallery: gallery,
       links: links,
       cover: cover,
       archiveItems: archiveItems
@@ -274,6 +474,12 @@
     const work = works.find(item => item.id === selectedWorkId);
     if (!work || editingNewWork) return;
     if (!window.confirm('ลบ “' + work.title + '” ออกจากทุกหน้าเมื่อเผยแพร่หรือไม่? สามารถกู้คืนได้จากประวัติ GitHub')) return;
+    (pendingImages.get(selectedWorkId) || []).forEach(item => URL.revokeObjectURL(item.preview));
+    pendingImages.delete(selectedWorkId);
+    (pendingImages.get(selectedWorkId) || []).forEach(item => URL.revokeObjectURL(item.preview));
+    pendingImages.delete(selectedWorkId);
+    (pendingImages.get(selectedWorkId) || []).forEach(item => URL.revokeObjectURL(item.preview));
+    pendingImages.delete(selectedWorkId);
     works = works.filter(item => item.id !== selectedWorkId);
     selectedWorkId = '';
     $('#work-form').hidden = true;
@@ -345,12 +551,6 @@
       setStatus('พบ ID ซ้ำหรือผลงานไม่มีหมวดหมู่ที่ถูกต้อง กรุณาตรวจรายการ', 'error');
       return;
     }
-    const payload = {
-      schemaVersion: 1,
-      initialized: true,
-      categories: categories,
-      works: works
-    };
     const button = $('#publish');
     button.disabled = true;
     button.textContent = 'กำลังบันทึก…';
@@ -362,6 +562,9 @@
       if (baselinePublishedData && stable(remoteData) !== stable(baselinePublishedData)) {
         throw new Error('มีข้อมูลใหม่กว่าบน GitHub ตั้งแต่เปิดหน้านี้ โหลดหน้าใหม่ก่อน แล้วค่อยแก้อีกครั้งเพื่อป้องกันข้อมูลทับกัน');
       }
+      const publishedWorks = await portfolioWithUploadedImages();
+      const payload = { schemaVersion: 2, initialized: true, categories: categories, works: publishedWorks };
+      setStatus('กำลังเผยแพร่ข้อมูลผลงาน…', '');
       const body = {
         message: 'Update portfolio content from admin',
         content: encodeBase64(JSON.stringify(payload, null, 2) + '\n'),
@@ -371,7 +574,15 @@
       await githubRequest(API_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       baselinePublishedData = deepCopy(payload);
       initialized = true;
-      setStatus('เผยแพร่สำเร็จ · GitHub Pages จะอัปเดตทุกหน้าในไม่กี่นาที', 'ready');
+      works = deepCopy(payload.works);
+      pendingImages.forEach(items => items.forEach(item => URL.revokeObjectURL(item.preview)));
+      pendingImages.clear();
+      if (selectedWorkId) {
+        const selected = works.find(work => work.id === selectedWorkId);
+        if (selected) fillWorkForm(selected);
+      }
+      renderAll();
+      setStatus('เผยแพร่สำเร็จ · หน้าเว็บใช้ข้อมูลชุดเดียวกันแล้ว', 'ready');
     } catch (error) {
       setStatus('บันทึกไม่สำเร็จ: ' + error.message + ' · ตรวจ token และสิทธิ์ Contents read/write', 'error');
     } finally {
@@ -409,6 +620,25 @@
   $('#work-search').addEventListener('input', renderWorks);
   $('#work-category-filter').addEventListener('change', renderWorks);
   $('#github-token').addEventListener('input', event => { token = event.target.value; });
+  $('#work-images').addEventListener('change', event => {
+    addImageFiles(event.target.files);
+    event.target.value = '';
+  });
+  document.querySelectorAll('[data-rich-command]').forEach(button => {
+    button.addEventListener('mousedown', event => event.preventDefault());
+    button.addEventListener('click', () => {
+      $('#work-details').focus();
+      document.execCommand(button.dataset.richCommand, false, button.dataset.richValue || null);
+    });
+  });
+  document.querySelector('[data-rich-link]').addEventListener('mousedown', event => event.preventDefault());
+  document.querySelector('[data-rich-link]').addEventListener('click', () => {
+    const href = window.prompt('วาง URL ของลิงก์');
+    const safe = safeRichUrl(href || '');
+    if (!safe) return;
+    $('#work-details').focus();
+    document.execCommand('createLink', false, safe);
+  });
   $('#publish').addEventListener('click', publish);
   init();
 })();
