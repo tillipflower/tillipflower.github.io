@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>จัดการผลงาน | TILLIP</title>
+  <link rel="stylesheet" href="/admin/admin.css?v=1">
+</head>
+<body class="admin-body">
+  <header class="admin-header">
+    <a class="admin-brand" href="/">TILLIP <span>/ PORTFOLIO ADMIN</span></a>
+    <a class="view-site" href="/">ดูหน้าเว็บไซต์ ↗</a>
+  </header>
+
+  <main class="admin-shell">
+    <div class="admin-title-row">
+      <div>
+        <p class="eyebrow">BACK OFFICE / CONTENT</p>
+        <h1>จัดการผลงาน</h1>
+        <p class="intro">ข้อมูลชุดเดียว ใช้ร่วมกันทั้งหน้าหลักและหน้าหมวดหมู่</p>
+      </div>
+      <span id="content-status" class="status-pill">กำลังโหลดข้อมูล…</span>
+    </div>
+
+    <section class="access-card" aria-labelledby="access-title">
+      <div class="access-copy">
+        <h2 id="access-title">สิทธิ์บันทึกข้อมูล</h2>
+        <p>ดูและแก้ไขข้อมูลในหน้านี้ได้ทันที การเผยแพร่ต้องใช้ Fine-grained token ที่จำกัดสิทธิ์ไว้เฉพาะ repository นี้</p>
+        <details>
+          <summary>วิธีสร้าง token แบบจำกัดสิทธิ์</summary>
+          <ol>
+            <li>GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens</li>
+            <li>เลือก repository <strong>tillipflower/tillipflower.github.io</strong> เพียงรายการเดียว</li>
+            <li>ตั้ง Repository permissions → Contents เป็น <strong>Read and write</strong></li>
+            <li>สร้าง token แล้ววางในช่องนี้ ห้ามส่ง token ให้ผู้อื่นหรือใส่ไว้ในไฟล์เว็บไซต์</li>
+          </ol>
+        </details>
+        <p class="privacy-note">token ใช้ในแท็บนี้เพื่อส่งข้อมูลตรงไป GitHub และไม่ถูกบันทึกลงเว็บ ปิดแท็บเพื่อล้าง token</p>
+      </div>
+      <label class="token-field">GitHub token
+        <input id="github-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-describedby="token-help">
+      </label>
+      <span id="token-help" class="sr-only">จำกัดสิทธิ์เฉพาะ repository นี้และ Contents read/write</span>
+    </section>
+
+    <div class="admin-grid">
+      <aside class="category-card">
+        <div class="section-heading">
+          <div><p class="eyebrow">STRUCTURE</p><h2>หมวดหมู่</h2></div>
+          <button id="add-category" class="small-button" type="button">+ เพิ่ม</button>
+        </div>
+        <p class="section-help">ลากลำดับด้วยปุ่มขึ้น/ลง ชื่อหมวดหมู่จะเปลี่ยนตามกันทุกหน้า</p>
+        <ul id="category-list" class="category-list" aria-label="รายการหมวดหมู่"></ul>
+        <form id="category-form" class="category-form" hidden>
+          <input id="category-id" type="hidden">
+          <label>ชื่อหมวดหมู่
+            <input id="category-name" type="text" required maxlength="50" placeholder="เช่น ART DIRECTION">
+          </label>
+          <p id="category-id-note" class="field-note"></p>
+          <div class="form-actions">
+            <button type="submit" class="small-button primary">บันทึกชื่อ</button>
+            <button id="cancel-category" type="button" class="small-button">ยกเลิก</button>
+            <button id="delete-category" type="button" class="text-danger">ลบหมวดหมู่</button>
+          </div>
+        </form>
+      </aside>
+
+      <section class="works-card">
+        <div class="section-heading works-heading">
+          <div><p class="eyebrow">PORTFOLIO / INDEX</p><h2>ผลงาน <span id="work-count" class="count">0</span></h2></div>
+          <button id="add-work" class="small-button primary" type="button">+ เพิ่มผลงาน</button>
+        </div>
+        <div class="work-tools">
+          <label class="search-field"><span class="sr-only">ค้นหาผลงาน</span><input id="work-search" type="search" placeholder="ค้นหาชื่อผลงาน"></label>
+          <label><span class="sr-only">กรองหมวดหมู่</span><select id="work-category-filter"><option value="ALL">ทุกหมวดหมู่</option></select></label>
+        </div>
+        <div class="work-manager">
+          <div id="work-list" class="work-list" role="listbox" aria-label="ผลงาน"></div>
+
+          <form id="work-form" class="work-form" hidden>
+            <div class="form-title-row"><h3 id="work-form-title">แก้ไขผลงาน</h3><span id="work-id-note" class="field-note"></span></div>
+            <label>ชื่อผลงาน
+              <input id="work-title" type="text" required maxlength="180">
+            </label>
+            <div class="form-row">
+              <label>หมวดหมู่<select id="work-category" required></select></label>
+              <label>ประเภท
+                <select id="work-type">
+                  <option value="project">Project</option>
+                  <option value="images">Image archive</option>
+                  <option value="videos">Video archive</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-row">
+              <label>ปี<input id="work-year" type="text" maxlength="12" placeholder="2026"></label>
+              <label>ป้ายกำกับ<input id="work-label" type="text" maxlength="40" placeholder="PROJECT"></label>
+            </div>
+            <label>ข้อมูลกำกับ / สถานที่
+              <input id="work-meta" type="text" maxlength="200">
+            </label>
+            <label>สรุปสั้น
+              <textarea id="work-summary" rows="2" maxlength="500"></textarea>
+            </label>
+            <label>รายละเอียด <span class="field-note">แยกแต่ละย่อหน้าด้วยการขึ้นบรรทัดใหม่</span>
+              <textarea id="work-details" rows="5"></textarea>
+            </label>
+            <label>ภาพหน้าปก (URL)
+              <input id="work-cover" type="url" placeholder="https://…">
+            </label>
+            <label>ลิงก์ภายนอก <span class="field-note">หนึ่งรายการต่อบรรทัด: ชื่อ | URL</span>
+              <textarea id="work-links" rows="3" placeholder="Watch performance | https://youtu.be/…"></textarea>
+            </label>
+            <label>ภาพหรือวิดีโอในคลัง <span id="media-format" class="field-note">ภาพ: ชื่อ | URL ต่อบรรทัด</span>
+              <textarea id="work-media" rows="5" placeholder="Exhibition view | https://…"></textarea>
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="small-button primary">บันทึกผลงานในรายการ</button>
+              <button id="delete-work" type="button" class="text-danger">ลบผลงาน</button>
+            </div>
+          </form>
+          <div id="work-empty" class="empty-state">เลือกผลงานเพื่อแก้ไข หรือกด “เพิ่มผลงาน”</div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="publish-bar">
+      <p id="publish-message" role="status">กำลังอ่านข้อมูลปัจจุบัน…</p>
+      <button id="publish" class="publish-button" type="button">บันทึกและเผยแพร่ทุกหน้า</button>
+    </footer>
+  </main>
+
+  <script src="/portfolio-data.js?v=1"></script>
+  <script src="/admin/admin.js?v=1"></script>
+</body>
+</html>
