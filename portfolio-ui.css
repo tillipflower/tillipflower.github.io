@@ -330,3 +330,21 @@
   .map-position .work-node{width:min(33vw,124px);min-height:80px}
   .map-position .node-cover,.map-position .node-cover-fallback{height:43px}
 }
+
+.world-walker{position:absolute;left:0;top:0;width:100px;height:68px;z-index:200;pointer-events:none;transform-origin:center;will-change:left,top,transform;filter:drop-shadow(0 5px 6px #10281035)}
+.world-walker .walker-figure{display:block;width:100%;height:100%;overflow:visible;transform:rotate(var(--walker-angle,0deg));transform-origin:center}
+.world-walker.is-walking .walker-figure{animation:walker-bob .3s ease-in-out infinite alternate}
+.world-walker.is-walking .walker-tentacles{animation:walker-stride .42s ease-in-out infinite alternate;transform-origin:60px 42px}
+.walker-shadow{fill:#193c1834}
+.walker-limb{fill:none;stroke:url(#walker-skin);stroke-width:7.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px #45e62c99)}
+.walker-highlight{fill:none;stroke:#e5ffce;stroke-width:1.7;stroke-linecap:round;opacity:.88}
+.walker-sucker{fill:#d8ffb0;stroke:#248a25;stroke-width:1.4;filter:drop-shadow(0 0 3px #5bff33)}
+.walker-head{fill:url(#walker-skin);stroke:#106622;stroke-width:1.8;filter:drop-shadow(0 0 5px #47e82c)}
+.walker-eye{fill:url(#walker-eye);stroke:#344e39;stroke-width:1.2}
+.walker-pupil{fill:#102418}
+.walker-glint{fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;opacity:.95}
+.walker-label{position:absolute;right:-6px;top:25px;padding:3px 5px;border:1px solid #88be80;background:#fff;color:#205a21;font:600 8px 'Inconsolata',monospace;letter-spacing:.06em;box-shadow:0 2px 7px #00000014}
+@keyframes walker-bob{from{margin-top:0}to{margin-top:-4px}}
+@keyframes walker-stride{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@media(max-width:620px){.world-walker{width:76px;height:52px}.walker-label{right:-5px;top:18px;padding:2px 4px;font-size:7px}}
+@media(prefers-reduced-motion:reduce){.world-walker.is-walking .walker-figure{animation-duration:.7s}.world-walker.is-walking .walker-tentacles{animation-duration:.8s}}
