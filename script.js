@@ -15,7 +15,7 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   cursor.id = 'portfolio-cursor';
   cursor.className = 'portfolio-cursor';
   cursor.setAttribute('aria-hidden', 'true');
-  cursor.innerHTML = '<span class="cursor-mark"></span><span class="cursor-label">CLING</span>';
+  cursor.innerHTML = '<span class="cursor-mark"></span><span class="cursor-label">WALK</span>';
   document.body.append(cursor);
   document.body.classList.add('liquid-cursor-enabled');
 
@@ -60,25 +60,43 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
         const py = originY + (foot.y - originY) * progress + perpendicularY * bend;
         return { x: px, y: py, oldX: px, oldY: py };
       });
-      return { angle, index: armIndex, nodes, foot, step: null, nextStepAt: time + armIndex * 80 };
+      const gaitPhaseOffset = armIndex % 2 === 0 ? 0 : 360;
+      return {
+        angle, index: armIndex, nodes, foot, step: null,
+        nextStepAt: time, gaitPhaseOffset,
+        lastGaitBeat: Math.floor((time + gaitPhaseOffset) / 720)
+      };
     });
   }
 
   function stepFoot(arm, time) {
+    const cadence = 720;
     const reach = 54 + arm.index % 2 * 3;
     const target = {
       x: pointer.x + Math.cos(arm.angle) * reach,
       y: pointer.y + Math.sin(arm.angle) * reach
     };
     const distance = Math.hypot(target.x - arm.foot.x, target.y - arm.foot.y);
-    if (!arm.step && distance > 15 && time >= arm.nextStepAt) {
-      arm.step = { from: { ...arm.foot }, to: target, start: time, duration: Math.max(145, 205 - pointer.speed * 45) };
+    const gaitBeat = Math.floor((time + arm.gaitPhaseOffset) / cadence);
+    const gaitPhase = ((time + arm.gaitPhaseOffset) % cadence) / cadence;
+    const walkingStep = gaitBeat !== arm.lastGaitBeat && gaitPhase < .25;
+    if (!arm.step && (distance > 13 || walkingStep) && time >= arm.nextStepAt) {
+      const stride = distance > 13 ? 0 : (gaitBeat % 2 === 0 ? 9 : -9);
+      const sideX = -Math.sin(arm.angle);
+      const sideY = Math.cos(arm.angle);
+      arm.step = {
+        from: { ...arm.foot },
+        to: { x: target.x + sideX * stride, y: target.y + sideY * stride },
+        start: time,
+        duration: Math.max(155, 215 - pointer.speed * 45)
+      };
+      arm.lastGaitBeat = gaitBeat;
     }
     if (!arm.step) return;
     const step = arm.step;
     const progress = Math.min(1, (time - step.start) / step.duration);
     const eased = progress * progress * (3 - 2 * progress);
-    const lift = Math.sin(progress * Math.PI) * (10 + pointer.speed * 4);
+    const lift = Math.sin(progress * Math.PI) * (15 + pointer.speed * 4);
     arm.foot.x = step.from.x + (step.to.x - step.from.x) * eased;
     arm.foot.y = step.from.y + (step.to.y - step.from.y) * eased - lift;
     if (progress >= 1) {
@@ -150,15 +168,15 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
       ctx.beginPath();
       ctx.ellipse(0, 0, 2.7 * scale, 1.8 * scale, 0, 0, Math.PI * 2);
       const rim = ctx.createLinearGradient(-2.8 * scale, -2 * scale, 2.8 * scale, 2 * scale);
-      rim.addColorStop(0, '#fff');
-      rim.addColorStop(.32, '#879198');
-      rim.addColorStop(.62, '#f4f6f7');
-      rim.addColorStop(1, '#424a50');
+      rim.addColorStop(0, '#d8ffb8');
+      rim.addColorStop(.32, '#1d7b19');
+      rim.addColorStop(.62, '#b8ff73');
+      rim.addColorStop(1, '#073b0d');
       ctx.fillStyle = rim;
       ctx.fill();
       ctx.beginPath();
       ctx.ellipse(0, .1 * scale, .85 * scale, .58 * scale, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(45,52,57,.72)';
+      ctx.fillStyle = 'rgba(7,42,10,.82)';
       ctx.fill();
       ctx.restore();
     }
@@ -176,11 +194,11 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     ctx.beginPath();
     ctx.ellipse(0, 0, 4.2 - lift * .7, 2.8 - lift * .4, 0, 0, Math.PI * 2);
     const pad = ctx.createLinearGradient(-4, -2, 4, 2);
-    pad.addColorStop(0, '#30373d');
-    pad.addColorStop(.24, '#d9dde0');
-    pad.addColorStop(.47, '#fff');
-    pad.addColorStop(.72, '#7c858c');
-    pad.addColorStop(1, '#e8ebed');
+    pad.addColorStop(0, '#092d0d');
+    pad.addColorStop(.24, '#51d922');
+    pad.addColorStop(.47, '#e5ffd1');
+    pad.addColorStop(.72, '#37b91b');
+    pad.addColorStop(1, '#103e12');
     ctx.fillStyle = pad;
     ctx.shadowColor = 'rgba(30,36,41,.2)';
     ctx.shadowBlur = 3;
@@ -188,7 +206,7 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     ctx.shadowBlur = 0;
     ctx.beginPath();
     ctx.ellipse(.45, .1, 1.35, .9, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(48,55,61,.74)';
+    ctx.fillStyle = 'rgba(8,42,10,.82)';
     ctx.fill();
     ctx.restore();
   }
@@ -201,12 +219,18 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     trace(points);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(25,31,36,.2)';
-    ctx.lineWidth = baseWidth + 3;
-    ctx.shadowColor = 'rgba(18,24,29,.18)';
-    ctx.shadowBlur = 6;
+    ctx.strokeStyle = 'rgba(69,255,29,.38)';
+    ctx.lineWidth = baseWidth + 5;
+    ctx.shadowColor = 'rgba(57,255,0,.58)';
+    ctx.shadowBlur = 11;
     ctx.stroke();
     ctx.shadowBlur = 0;
+
+    trace(points);
+    ctx.strokeStyle = 'rgba(8,50,12,.42)';
+    ctx.lineWidth = baseWidth + 2.2;
+    ctx.lineCap = 'round';
+    ctx.stroke();
 
     for (let i = 0; i < points.length - 1; i++) {
       const a = points[i];
@@ -220,14 +244,14 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
       const ripple = reduceMotion ? 0 : Math.sin(time * .0025 - progress * 15 + arm.index) * .28;
       const thickness = Math.max(.62, baseWidth * (1 - progress * .8) + ripple);
       const gradient = ctx.createLinearGradient(a.x - nx * thickness, a.y - ny * thickness, a.x + nx * thickness, a.y + ny * thickness);
-      gradient.addColorStop(0, '#343b41');
-      gradient.addColorStop(.16, '#a3abb0');
-      gradient.addColorStop(.31, '#fff');
-      gradient.addColorStop(.45, '#687178');
-      gradient.addColorStop(.59, '#f7f9fa');
-      gradient.addColorStop(.75, '#a2a9ae');
-      gradient.addColorStop(.88, '#42494f');
-      gradient.addColorStop(1, '#e2e5e7');
+      gradient.addColorStop(0, '#06350c');
+      gradient.addColorStop(.16, '#55d92b');
+      gradient.addColorStop(.31, '#e8ffd8');
+      gradient.addColorStop(.45, '#158b14');
+      gradient.addColorStop(.59, '#f3ffe7');
+      gradient.addColorStop(.75, '#6cef3a');
+      gradient.addColorStop(.88, '#0a4410');
+      gradient.addColorStop(1, '#c2ff87');
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
@@ -238,11 +262,11 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     }
 
     trace(points, -baseWidth * .17);
-    ctx.strokeStyle = 'rgba(255,255,255,.77)';
-    ctx.lineWidth = .74;
+    ctx.strokeStyle = 'rgba(241,255,224,.96)';
+    ctx.lineWidth = .82;
     ctx.lineCap = 'round';
-    ctx.shadowColor = 'rgba(255,255,255,.7)';
-    ctx.shadowBlur = 2;
+    ctx.shadowColor = 'rgba(77,255,31,.95)';
+    ctx.shadowBlur = 5;
     ctx.stroke();
     ctx.shadowBlur = 0;
 
@@ -369,7 +393,7 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     const target = event.target.closest && event.target.closest('a,button,[role="button"],.work-node,input,textarea,select,summary');
     const inPortfolio = event.target.closest && event.target.closest('.gallery-viewport');
     cursor.classList.toggle('is-open', Boolean(target));
-    label.textContent = target ? 'TOUCH' : inPortfolio ? 'CLING' : 'CRAWL';
+    label.textContent = target ? 'TOUCH' : inPortfolio ? 'CLING' : 'WALK';
   }, { passive: true });
 
   document.addEventListener('pointerdown', event => {
