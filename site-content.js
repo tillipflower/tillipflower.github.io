@@ -31,7 +31,10 @@
     categories.forEach(category => {
       const link = document.createElement('a');
       link.textContent = category.name || category.id;
-      link.href = category.path ? '/' + cleanPath(category.path) : '/?category=' + encodeURIComponent(category.id);
+      link.href = '/?category=' + encodeURIComponent(category.id);
+      link.dataset.category = category.id;
+      const selected = new URLSearchParams(location.search).get('category') || ((currentCategory(categories) || {}).id || '');
+      if (selected === category.id) { link.className = 'is-current'; link.setAttribute('aria-current', 'page'); }
       items.push(link);
     });
     if (contact) items.push(contact);
