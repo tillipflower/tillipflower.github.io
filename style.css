@@ -258,3 +258,33 @@ a { color: inherit; }
 }
 .arts-page .category { font: italic 600 15px 'Inconsolata', monospace; }
 
+
+
+/* Black and white three-dimensional orb emblem for the roaming octopus. */
+@media (hover: hover) and (pointer: fine), (hover: none), (pointer: coarse) {
+  .portfolio-cursor .cursor-mark {
+    width: 34px;
+    height: 34px;
+    border: 1.5px solid #080808;
+    border-radius: 50%;
+    background:
+      radial-gradient(ellipse 31% 25% at 50% 17%, #fff 0 88%, #c9c9c9 93%, transparent 100%),
+      radial-gradient(ellipse 31% 40% at 25% 47%, #f7f7f7 0 88%, #bcbcbc 94%, transparent 100%),
+      radial-gradient(ellipse 31% 40% at 75% 47%, #fafafa 0 88%, #c4c4c4 94%, transparent 100%),
+      radial-gradient(ellipse 32% 25% at 50% 80%, #e7e7e7 0 87%, #a6a6a6 94%, transparent 100%),
+      #050505;
+    box-shadow: inset -3px -4px 6px #0008, inset 2px 2px 5px #fff8, 0 1px 5px #0005;
+    backdrop-filter: none;
+  }
+  .portfolio-cursor .cursor-mark::after {
+    display: none;
+  }
+  .portfolio-cursor .cursor-mark::before {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 34% 17%, #ffffff88, transparent 48%);
+    pointer-events: none;
+  }
+}
