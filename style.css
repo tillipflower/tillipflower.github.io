@@ -21,8 +21,7 @@ a { color: inherit; }
   z-index: 5;
 }
 .site-name { font-size: 15px; text-decoration: none; white-space: nowrap; }
-@media (hover: hover) and (pointer: fine) {
-  body.liquid-cursor-enabled, body.liquid-cursor-enabled * { cursor: none !important; }
+@media (hover: hover) and (pointer: fine), (hover: none), (pointer: coarse) {
   .liquid-cursor-canvas { position: fixed; z-index: 9998; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
   .portfolio-cursor { position: fixed; z-index: 9999; top: 0; left: 0; display: flex; align-items: center; gap: 8px; opacity: 0; pointer-events: none; will-change: transform; transition: opacity .16s ease; }
   .portfolio-cursor.is-visible { opacity: 1; }
@@ -35,8 +34,6 @@ a { color: inherit; }
   .portfolio-cursor.is-dragging .cursor-mark { width: 28px; height: 28px; border-radius: 45% 55% 61% 39%; }
   .portfolio-cursor.is-dragging .cursor-label { border-color: #8b9298; }
 }
-@media (hover: none), (pointer: coarse) { .portfolio-cursor, .liquid-cursor-canvas { display: none !important; } }
-@media (prefers-reduced-motion: reduce) { .liquid-cursor-canvas { display: none !important; } }
 .menu-toggle {
   display: none;
   margin-left: auto;
