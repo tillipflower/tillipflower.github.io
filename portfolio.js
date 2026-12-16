@@ -8,11 +8,7 @@
   const index = $('#work-index');
   const log = $('#walk-log');
   const dialog = $('#project-dialog');
-  const pages = [
-    { category: 'ARTS', label: 'Arts', path: 'arts/index.html' },
-    { category: 'CURATORIAL', label: 'Curatorial', path: 'curatorial/index.html' },
-    { category: 'COMMERCIAL', label: 'Commercial', path: 'commercial/index.html' }
-  ];
+  let categories = [];
   const views = { '3d': 'SPATIAL INDEX', planes: 'PROJECT PLANES', venn: 'PROJECT FIELDS', table: 'FULL WORK INDEX', rogue: 'MUSEUM WALK' };
   let works = [];
   let mode = '3d';
@@ -122,12 +118,45 @@
     return entries;
   }
 
+  function categoryName(id) {
+    const category = categories.find(item => item.id === id);
+    return category ? (category.name || category.id) : (id || '—');
+  }
+
+  function renderFilters() {
+    const filterList = $('.filter-list');
+    if (!filterList) return;
+    const buttons = [new Option('00 → ALL', 'ALL')];
+    categories.forEach((category, index) => buttons.push(new Option(String(index + 1).padStart(2, '0') + ' → ' + (category.name || category.id), category.id)));
+    filterList.replaceChildren(...buttons.map(option => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.filter = option.value;
+      button.setAttribute('aria-pressed', String(option.value === activeCategory));
+      button.textContent = option.textContent;
+      return button;
+    }));
+  }
+
   function visibleWorks() {
     return works.filter(work => activeCategory === 'ALL' || work.category === activeCategory);
   }
 
   function currentSelection() {
     return works.find(work => work.id === selectedId) || null;
+  }
+
+  function setZoom(value) {
+    zoom = Math.max(.55, Math.min(1.85, value));
+    applyOrbit();
+  }
+
+  function resetOrbit() {
+    yaw = -8; pitch = 36; zoom = 1; panX = 0; panY = 0;
+    const room = $('.spatial-room');
+    if (room) room.style.transformOrigin = '50% 50%';
+    applyOrbit();
+    addLog('VIEW / RESET TO CENTER');
   }
 
   function updateStatus() {
@@ -151,7 +180,7 @@
       return;
     }
     panel.querySelector('h2').textContent = 'SELECTED / ' + codeFor(work);
-    $('#selected-kind').textContent = work.category + ' · ' + work.label;
+    $('#selected-kind').textContent = categoryName(work.category) + ' · ' + work.label;
     $('#selected-title').textContent = work.title;
     $('#selected-summary').textContent = work.summary || work.meta;
     $('#selected-open').hidden = false;
@@ -188,7 +217,7 @@
     button.type = 'button';
     button.dataset.workId = work.id;
     button.setAttribute('aria-pressed', String(work.id === selectedId));
-    button.setAttribute('aria-label', 'Select ' + work.title + ', ' + work.category);
+    button.setAttribute('aria-label', 'Select ' + work.title + ', ' + categoryName(work.category));
     const code = document.createElement('span');
     code.className = 'node-code';
     code.textContent = codeFor(work);
@@ -212,7 +241,7 @@
     title.textContent = shortText(work.title, 54);
     const field = document.createElement('span');
     field.className = 'node-field';
-    field.textContent = work.category;
+    field.textContent = categoryName(work.category);
     button.append(title, field);
     attachWorkEvents(button, work);
     holder.appendChild(button);
@@ -246,7 +275,7 @@
       title.className = 'index-title';
       title.textContent = work.title;
       const category = document.createElement('small');
-      category.textContent = work.category + ' · ' + work.label;
+      category.textContent = categoryName(work.category) + ' · ' + work.label;
       button.append(number, title, category);
       attachWorkEvents(button, work);
       index.appendChild(button);
@@ -258,7 +287,9 @@
     field.className = 'space-field';
     const room = document.createElement('div');
     room.className = 'spatial-room';
-    room.innerHTML = '<div class="sphere-shell" aria-hidden="true"><span class="sphere-ring ring-equator"></span><span class="sphere-ring ring-diagonal-a"></span><span class="sphere-ring ring-diagonal-b"></span></div><span class="space-label label-top">ARTS · CURATORIAL · COMMERCIAL</span><span class="space-label label-left">20 WORKS IN ORBIT</span><span class="space-label label-right">INSTALLATION · PERFORMANCE</span><span class="space-label label-bottom">PAST · PRESENT · FUTURE</span>';
+    room.innerHTML = '<div class="sphere-shell" aria-hidden="true"><span class="sphere-ring ring-equator"></span><span class="sphere-ring ring-diagonal-a"></span><span class="sphere-ring ring-diagonal-b"></span></div><span class="space-label label-top"></span><span class="space-label label-left"></span><span class="space-label label-right">INSTALLATION · PERFORMANCE</span><span class="space-label label-bottom">PAST · PRESENT · FUTURE</span>';
+    room.querySelector('.label-top').textContent = categories.map(category => category.name || category.id).join(' · ');
+    room.querySelector('.label-left').textContent = works.length + ' WORKS IN ORBIT';
     const width = Math.max(360, viewport.clientWidth);
     const height = Math.max(350, viewport.clientHeight);
     const roomWidth = width * 0.9;
@@ -325,11 +356,14 @@
   function renderPlanes(items) {
     const wrapper = document.createElement('div');
     wrapper.className = 'planes-view';
-    const planes = [
-      { category: 'ARTS', note: 'INSTALLATION · VISUAL PERFORMANCE', plane: 'X · Y' },
-      { category: 'CURATORIAL', note: 'EXHIBITIONS · PROGRAMS', plane: 'X · Z' },
-      { category: 'COMMERCIAL', note: 'GRAPHIC · IMMERSIVE · FILM', plane: 'Z · Y' }
-    ];
+    const defaultNotes = { ARTS: 'INSTALLATION · VISUAL PERFORMANCE', CURATORIAL: 'EXHIBITIONS · PROGRAMS', COMMERCIAL: 'GRAPHIC · IMMERSIVE · FILM' };
+    const planeNames = ['X · Y', 'X · Z', 'Z · Y'];
+    const planes = categories.map((category, index) => ({
+      category: category.id,
+      name: category.name || category.id,
+      note: defaultNotes[category.id] || 'WORKS · DOCUMENTATION',
+      plane: planeNames[index % planeNames.length]
+    }));
     planes.forEach((plane, planeIndex) => {
       const entries = items.filter(work => work.category === plane.category);
       const section = document.createElement('section');
@@ -338,7 +372,7 @@
       title.textContent = plane.plane;
       const label = document.createElement('div');
       label.className = 'plane-categories';
-      label.textContent = String(planeIndex + 1).padStart(2, '0') + ' → ' + plane.category + ' / ' + plane.note;
+      label.textContent = String(planeIndex + 1).padStart(2, '0') + ' → ' + plane.name + ' / ' + plane.note;
       const markers = document.createElement('div');
       markers.className = 'plane-markers';
       entries.forEach(work => {
@@ -362,16 +396,19 @@
   function renderVenn(items) {
     const wrapper = document.createElement('div');
     wrapper.className = 'venn-view';
-    const names = [
-      { category: 'ARTS', className: 'arts-circle' },
-      { category: 'CURATORIAL', className: 'curatorial-circle' },
-      { category: 'COMMERCIAL', className: 'commercial-circle' }
-    ];
+    const classicVenn = categories.length === 3 && ['ARTS', 'CURATORIAL', 'COMMERCIAL'].every(id => categories.some(category => category.id === id));
+    if (!classicVenn) wrapper.classList.add('multi-venn');
+    const circleClasses = { ARTS: 'arts-circle', CURATORIAL: 'curatorial-circle', COMMERCIAL: 'commercial-circle' };
+    const names = categories.map(category => ({
+      category: category.id,
+      name: category.name || category.id,
+      className: classicVenn ? circleClasses[category.id] : ''
+    }));
     names.forEach(group => {
       const circle = document.createElement('section');
-      circle.className = 'venn-circle ' + group.className;
+      circle.className = 'venn-circle' + (group.className ? ' ' + group.className : '');
       const heading = document.createElement('h3');
-      heading.textContent = group.category;
+      heading.textContent = group.name;
       const markers = document.createElement('div');
       markers.className = 'venn-items';
       items.filter(work => work.category === group.category).forEach(work => {
@@ -401,7 +438,7 @@
     const tbody = document.createElement('tbody');
     items.forEach(work => {
       const row = document.createElement('tr');
-      const cells = [codeFor(work), '', work.category, work.label, work.year];
+      const cells = [codeFor(work), '', categoryName(work.category), work.label, work.year];
       cells.forEach((value, i) => {
         const cell = document.createElement('td');
         if (i === 1) {
@@ -490,6 +527,16 @@
     const items = visibleWorks();
     stageContent.replaceChildren();
     stageContent.className = 'stage-content view-' + mode;
+    if (!items.length) {
+      const empty = document.createElement('p');
+      empty.className = 'stage-empty';
+      empty.textContent = works.length ? 'NO WORKS IN THIS CATEGORY YET' : 'NO WORKS PUBLISHED YET';
+      stageContent.appendChild(empty);
+      $('#stage-hint').hidden = mode === 'table';
+      $('#stage-controls').hidden = true;
+      updateStatus();
+      return;
+    }
     if (mode === '3d') render3d(items);
     else if (mode === 'planes') renderPlanes(items);
     else if (mode === 'venn') renderVenn(items);
@@ -497,11 +544,13 @@
     else renderRogue(items);
     const hint = $('#stage-hint');
     hint.hidden = mode === 'table';
-    hint.textContent = mode === '3d' ? 'DRAG ORBIT · SHIFT / RIGHT PAN · SCROLL ZOOM · DOUBLE CLICK EMPTY TO RESET' : mode === 'rogue' ? 'ARROWS / WASD TO WALK · ENTER / Z / X TO OPEN' : 'HOVER TO PREVIEW · CLICK TWICE TO OPEN';
+    hint.textContent = mode === '3d' ? 'DRAG TO ORBIT · CTRL + SCROLL OR + / − TO ZOOM · DOUBLE CLICK TO RESET' : mode === 'rogue' ? 'ARROWS / WASD TO WALK · ENTER / Z / X TO OPEN' : 'HOVER TO PREVIEW · CLICK TWICE TO OPEN';
+    $('#stage-controls').hidden = mode !== '3d';
     updateStatus();
   }
 
   function renderAll() {
+    renderFilters();
     renderIndex();
     renderStage();
     updateSelectedPanel();
@@ -570,9 +619,9 @@
   function openDetails(work) {
     if (!work) return;
     selectWork(work, false);
-    $('#detail-number').textContent = work.category + ' / ' + codeFor(work) + ' / ' + work.label;
+    $('#detail-number').textContent = categoryName(work.category) + ' / ' + codeFor(work) + ' / ' + work.label;
     $('#detail-title').textContent = work.title;
-    $('#detail-meta').textContent = work.meta || work.category;
+    $('#detail-meta').textContent = work.meta || categoryName(work.category);
     $('#detail-page-link').href = work.sourcePath;
     renderDetailsContent(work);
     if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
@@ -692,11 +741,22 @@
       selectedId = next ? next.id : '';
     }
     renderAll();
-    addLog('FIELD / ' + category);
+    addLog('FIELD / ' + (category === 'ALL' ? 'ALL' : categoryName(category)));
   }
 
   document.querySelectorAll('.view-switch [data-view]').forEach(button => button.addEventListener('click', () => changeView(button.dataset.view)));
-  document.querySelectorAll('.filter-list [data-filter]').forEach(button => button.addEventListener('click', () => setFilter(button.dataset.filter)));
+  $('.filter-list').addEventListener('click', event => {
+    const button = event.target.closest('[data-filter]');
+    if (button) setFilter(button.dataset.filter);
+  });
+  $('#stage-controls').addEventListener('click', event => {
+    const button = event.target.closest('[data-stage-action]');
+    if (!button) return;
+    event.preventDefault();
+    if (button.dataset.stageAction === 'zoom-in') setZoom(zoom + .12);
+    else if (button.dataset.stageAction === 'zoom-out') setZoom(zoom - .12);
+    else resetOrbit();
+  });
   $('#dialog-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
 
@@ -727,7 +787,7 @@
   viewport.addEventListener('pointercancel', () => { dragState = null; viewport.classList.remove('is-manipulating'); });
   viewport.addEventListener('contextmenu', event => { if (mode === '3d') event.preventDefault(); });
   viewport.addEventListener('wheel', event => {
-    if (mode !== '3d') return;
+    if (mode !== '3d' || (!event.ctrlKey && !event.metaKey)) return;
     event.preventDefault();
     const rect = viewport.getBoundingClientRect();
     const room = $('.spatial-room');
@@ -736,7 +796,7 @@
       const y = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height - 0.03) / 0.94 * 100));
       room.style.transformOrigin = x + '% ' + y + '%';
     }
-    zoom = Math.max(.55, Math.min(1.85, zoom - Math.sign(event.deltaY) * .1));
+    setZoom(zoom - Math.sign(event.deltaY) * .1);
     applyOrbit();
   }, { passive: false });
   viewport.addEventListener('click', event => {
@@ -745,11 +805,7 @@
   });
   viewport.addEventListener('dblclick', event => {
     if (mode !== '3d' || event.target.closest('button')) return;
-    yaw = -8; pitch = 36; zoom = 1; panX = 0; panY = 0;
-    const room = $('.spatial-room');
-    if (room) room.style.transformOrigin = '50% 50%';
-    applyOrbit();
-    addLog('VIEW / RESET TO CENTER');
+    resetOrbit();
   });
 
   document.addEventListener('keydown', event => {
@@ -765,6 +821,8 @@
       if (key === 'enter' || key === 'z' || key === 'x') { event.preventDefault(); openDetails(currentSelection()); return; }
     }
     if ((key === 'enter' || key === 'z' || key === 'x') && event.target === viewport) { event.preventDefault(); openDetails(currentSelection()); }
+    if ((key === '+' || key === '=') && mode === '3d') { event.preventDefault(); setZoom(zoom + .12); }
+    if ((key === '-' || key === '_') && mode === '3d') { event.preventDefault(); setZoom(zoom - .12); }
     if (event.target.closest && event.target.closest('.work-index-item') && key === 'enter') { event.preventDefault(); openDetails(currentSelection()); }
     if (key === 'escape' || key === 'b') { if (dialog.open) dialog.close(); }
   });
@@ -776,16 +834,15 @@
 
   async function init() {
     try {
-      const responses = await Promise.all(pages.map(async page => {
-        const response = await fetch(page.path, { cache: 'no-cache' });
-        if (!response.ok) throw new Error('Could not load ' + page.path);
-        return extractPage(page, await response.text());
-      }));
-      works = responses.flat();
-      if (!works.length) throw new Error('No portfolio items found');
-      selectedId = (works.find(work => work.type === 'project') || works[0]).id;
+      const data = await window.PortfolioData.load();
+      categories = Array.isArray(data.categories) ? data.categories : window.PortfolioData.DEFAULT_CATEGORIES;
+      works = Array.isArray(data.works) ? data.works : [];
+      const requestedCategory = new URLSearchParams(location.search).get('category');
+      if (requestedCategory && categories.some(category => category.id === requestedCategory)) activeCategory = requestedCategory;
+      renderFilters();
+      selectedId = (works.find(work => work.type === 'project') || works[0] || {}).id || '';
       renderAll();
-      addLog('READY / ' + works.length + ' WORKS FROM THE ORIGINAL INDEX');
+      addLog('READY / ' + works.length + ' WORKS / ' + (data.source === 'canonical' ? 'SHARED DATA' : 'ORIGINAL INDEX'));
       $('#stat-turns').textContent = '0000';
     } catch (error) {
       stageContent.innerHTML = '<p class="stage-loading">INDEX UNAVAILABLE · USE THE FULL PAGES BELOW</p>';
