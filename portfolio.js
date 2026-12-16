@@ -843,6 +843,7 @@
 
   function renderStage() {
     const items = visibleWorks();
+    document.body.classList.toggle('map-walker-active', mode === '3d');
     if (mapWorld && mapWorld.raf) cancelAnimationFrame(mapWorld.raf);
     if (mapWorld && mapWorld.walkerRaf) cancelAnimationFrame(mapWorld.walkerRaf);
     mapWorld = null;
