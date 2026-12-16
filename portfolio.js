@@ -29,6 +29,7 @@
   let resizeTimer = 0;
   let orbitLinks = new Map();
   let mapWorld = null;
+  let openDetailsTimer = 0;
 
   function addLog(message) {
     const line = document.createElement('p');
@@ -269,9 +270,14 @@
     button.addEventListener('click', () => {
       selectWork(work);
       focusWorkCard(work);
+      window.clearTimeout(openDetailsTimer);
+      openDetailsTimer = window.setTimeout(() => openDetails(work), 420);
+    });
+    button.addEventListener('dblclick', event => {
+      event.preventDefault();
+      window.clearTimeout(openDetailsTimer);
       openDetails(work);
     });
-    button.addEventListener('dblclick', event => { event.preventDefault(); openDetails(work); });
   }
 
   function renderIndex() {
@@ -872,6 +878,8 @@
   }
 
   function openDetails(work) {
+    window.clearTimeout(openDetailsTimer);
+    openDetailsTimer = 0;
     if (!work) return;
     selectWork(work, false);
     $('#detail-number').textContent = categoryName(work.category) + ' / ' + codeFor(work) + ' / ' + work.label;
