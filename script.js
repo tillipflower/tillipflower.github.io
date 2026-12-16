@@ -46,6 +46,22 @@ menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   }
 
+  function walkBounds() {
+    const world = document.getElementById('gallery-viewport');
+    if (!world) return { left: 22, top: 72, right: width - 22, bottom: height - 38 };
+    const rect = world.getBoundingClientRect();
+    const bounds = {
+      left: Math.max(22, rect.left + 10),
+      top: Math.max(74, rect.top + 18),
+      right: Math.min(width - 22, rect.right - 10),
+      bottom: Math.min(height - 38, rect.bottom - 16)
+    };
+    if (bounds.right - bounds.left < 100 || bounds.bottom - bounds.top < 100) {
+      return { left: 22, top: 72, right: width - 22, bottom: height - 38 };
+    }
+    return bounds;
+  }
+
   function seedArms(x, y, time) {
     pointer.arms = armAngles.map((angle, armIndex) => {
       const originX = x + Math.cos(angle) * 5;
@@ -394,15 +410,18 @@ menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
   }
 
   function chooseRandomGoal() {
-    const margin = 28;
-    const top = Math.min(76, Math.max(16, height * .12));
-    const bottom = Math.max(top + 1, height - 34);
+    const bounds = walkBounds();
+    const margin = 54;
+    const left = Math.min(bounds.right - 20, bounds.left + margin);
+    const right = Math.max(left + 1, bounds.right - margin);
+    const top = Math.min(bounds.bottom - 20, bounds.top + margin);
+    const bottom = Math.max(top + 1, bounds.bottom - margin);
     let x = pointer.x;
     let y = pointer.y;
     for (let attempt = 0; attempt < 8; attempt++) {
-      x = margin + Math.random() * Math.max(1, width - margin * 2);
+      x = left + Math.random() * Math.max(1, right - left);
       y = top + Math.random() * Math.max(1, bottom - top);
-      if (Math.hypot(x - pointer.x, y - pointer.y) > 180) break;
+      if (Math.hypot(x - pointer.x, y - pointer.y) > 150) break;
     }
     pointer.goalX = x;
     pointer.goalY = y;
@@ -412,9 +431,10 @@ menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
   }
 
   function setWalkDestination(x, y) {
-    const margin = 16;
-    pointer.goalX = Math.max(margin, Math.min(width - margin, x));
-    pointer.goalY = Math.max(margin, Math.min(height - margin, y));
+    const bounds = walkBounds();
+    const margin = 46;
+    pointer.goalX = Math.max(bounds.left + margin, Math.min(bounds.right - margin, x));
+    pointer.goalY = Math.max(bounds.top + margin, Math.min(bounds.bottom - margin, y));
     pointer.mode = 'click';
     pointer.nextWanderAt = 0;
     label.textContent = 'FOLLOW';
@@ -422,9 +442,19 @@ menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
   }
 
   resizeCanvas();
-  window.addEventListener('resize', resizeCanvas, { passive: true });
-  pointer.x = width * .5;
-  pointer.y = height * .48;
+  window.addEventListener('resize', () => {
+    resizeCanvas();
+    if (pointer.initialized) chooseRandomGoal();
+  }, { passive: true });
+  window.addEventListener('scroll', () => {
+    if (!pointer.initialized) return;
+    const bounds = walkBounds();
+    const inside = pointer.x >= bounds.left && pointer.x <= bounds.right && pointer.y >= bounds.top && pointer.y <= bounds.bottom;
+    if (!inside) setWalkDestination((bounds.left + bounds.right) * .5, (bounds.top + bounds.bottom) * .5);
+  }, { passive: true });
+  const initialBounds = walkBounds();
+  pointer.x = (initialBounds.left + initialBounds.right) * .5;
+  pointer.y = (initialBounds.top + initialBounds.bottom) * .5;
   cursor.style.transition = 'none';
   cursor.style.transform = 'translate3d(' + pointer.x + 'px,' + pointer.y + 'px,0)';
   void cursor.offsetWidth;
