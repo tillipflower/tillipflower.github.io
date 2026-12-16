@@ -1,0 +1,81 @@
+:root{font-family:Arial,"Noto Sans Thai",sans-serif;color:#292a2c;background:#f5f5f2;font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}
+body{margin:0;font-size:14px;line-height:1.55}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.admin-header{height:62px;background:#fff;border-bottom:1px solid #e7e7e3;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,5vw,72px);position:sticky;top:0;z-index:10}
+.admin-brand{font:700 12px "Courier New",monospace;letter-spacing:.04em;text-decoration:none;color:#242424}
+.admin-brand span{font-weight:400;color:#777}
+.view-site{font-size:12px;color:#333;text-decoration:none;border:1px solid #ddd;padding:7px 10px}
+.view-site:hover{background:#f5f5f5}
+.admin-shell{width:min(1240px,calc(100% - 32px));margin:40px auto 80px}
+.admin-title-row,.section-heading,.form-title-row,.form-actions,.publish-bar{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.admin-title-row{margin-bottom:24px}
+.eyebrow{margin:0 0 5px;color:#777;font:10px "Courier New",monospace;letter-spacing:.1em}
+h1,h2,h3,p{margin-top:0}
+h1{font-size:28px;line-height:1.2;margin-bottom:5px}
+h2{font-size:17px;margin:0}
+h3{font-size:15px;margin:0}
+.intro{margin:0;color:#6c6d6d;font-size:13px}
+.status-pill{border:1px solid #d9d9d4;border-radius:99px;background:#fff;padding:6px 11px;color:#555;font:10px "Courier New",monospace;white-space:nowrap}
+.status-pill.is-ready{border-color:#b7d1b6;color:#23542a;background:#f6fff4}
+.status-pill.is-error{border-color:#e3b8b8;color:#822727;background:#fff7f7}
+.access-card,.category-card,.works-card{background:#fff;border:1px solid #e4e4df}
+.access-card{display:grid;grid-template-columns:minmax(260px,1fr) minmax(220px,380px);gap:26px;padding:20px 22px;margin-bottom:22px}
+.access-copy h2{margin:0 0 8px}
+.access-copy p{font-size:12px;color:#5e5e5e;margin:0 0 9px;max-width:670px}
+.access-copy details{font-size:12px;margin:10px 0}
+.access-copy summary{cursor:pointer;color:#333}
+.access-copy ol{padding-left:21px;color:#555}
+.privacy-note{font-size:11px!important;color:#777!important}
+.token-field{align-self:center}
+label{display:block;font-size:12px;font-weight:600;color:#464646}
+input,textarea,select{display:block;width:100%;margin-top:5px;border:1px solid #d6d6d2;background:#fff;color:#262626;border-radius:2px;padding:9px 10px;outline:none}
+textarea{resize:vertical;line-height:1.5}
+input:focus,textarea:focus,select:focus{border-color:#353535;box-shadow:0 0 0 2px #2221}
+.admin-grid{display:grid;grid-template-columns:minmax(230px,.74fr) minmax(0,2fr);gap:18px;align-items:start}
+.category-card,.works-card{padding:18px}
+.section-heading{margin-bottom:12px}
+.section-help{font-size:11px;color:#777;margin:0 0 14px}
+.small-button{border:1px solid #c8c8c3;background:#fff;color:#222;border-radius:2px;padding:7px 10px;font-size:11px;white-space:nowrap}
+.small-button:hover{background:#f2f2ef}
+.small-button.primary{background:#242424;color:#fff;border-color:#242424}
+.small-button.primary:hover{background:#454545}
+.category-list{list-style:none;padding:0;margin:0}
+.category-row{display:grid;grid-template-columns:1fr auto auto;gap:5px;border-top:1px solid #eee;padding:8px 0;align-items:center}
+.category-select{border:0;background:transparent;text-align:left;padding:5px 3px;color:#333;min-width:0;font:600 12px "Courier New",monospace;overflow-wrap:anywhere}
+.category-select:hover{text-decoration:underline}
+.icon-button{width:28px;height:28px;border:1px solid #e0e0dc;background:white;color:#555}
+.icon-button:hover:not(:disabled){background:#f2f2ef}
+.icon-button:disabled{opacity:.35;cursor:default}
+.category-form{border-top:1px solid #e7e7e3;margin-top:13px;padding-top:15px}
+.field-note{display:block;margin-top:3px;color:#82827d;font-size:10px;font-weight:400}
+.text-danger{border:0;background:none;color:#a33;font-size:11px;padding:7px 0}
+.text-danger:hover{text-decoration:underline}
+.form-actions{justify-content:flex-start;flex-wrap:wrap;margin-top:5px}
+.works-heading{margin-bottom:13px}
+.count{font:11px "Courier New",monospace;color:#777;margin-left:5px}
+.work-tools{display:grid;grid-template-columns:1fr minmax(145px,210px);gap:8px;margin-bottom:13px}
+.work-manager{display:grid;grid-template-columns:minmax(185px,.75fr) minmax(0,1.4fr);gap:14px;min-height:440px}
+.work-list{max-height:70vh;overflow:auto;border-top:1px solid #e9e9e6}
+.work-item{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #ecece8;background:#fff;padding:10px;color:#333}
+.work-item:hover{background:#f7f7f4}
+.work-item[aria-selected=true]{background:#f0f4ed;border-left:3px solid #537849;padding-left:7px}
+.work-item-title{display:block;font-weight:600;font-size:12px;line-height:1.4}
+.work-item-meta{display:block;margin-top:4px;color:#777;font:10px "Courier New",monospace}
+.work-form{border-left:1px solid #e9e9e6;padding-left:14px;display:grid;align-content:start;gap:9px}
+.work-form[hidden],.category-form[hidden]{display:none}
+.work-form label{font-weight:600}
+.form-title-row{margin:0 0 3px;align-items:flex-start}
+.form-title-row .field-note{max-width:180px;text-align:right;word-break:break-word}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.search-field input{width:100%}
+.empty-state{display:grid;place-items:center;text-align:center;min-height:190px;padding:20px;color:#888;border:1px dashed #ddd;font-size:12px}
+.publish-bar{margin-top:20px;padding:14px 16px;background:#fff;border:1px solid #e4e4df;position:sticky;bottom:12px;z-index:5;box-shadow:0 4px 16px #0000000b}
+.publish-bar p{margin:0;color:#656560;font-size:12px}
+.publish-button{border:0;background:#242424;color:#fff;padding:11px 16px;font-weight:600;font-size:12px;white-space:nowrap}
+.publish-button:hover:not(:disabled){background:#484848}
+.publish-button:disabled{opacity:.55;cursor:wait}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:900px){.admin-grid{grid-template-columns:1fr}.category-card{order:0}.works-card{order:1}.category-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0 12px}.category-row{border-top:1px solid #eee}.work-list{max-height:360px}}
+@media(max-width:640px){.admin-shell{width:calc(100% - 22px);margin:24px auto 50px}.admin-header{height:54px;padding:0 12px}.admin-brand{font-size:10px}.view-site{font-size:10px;padding:6px}.admin-title-row{align-items:flex-start;flex-direction:column}.status-pill{align-self:flex-start}h1{font-size:24px}.access-card{grid-template-columns:1fr;padding:15px;gap:15px}.admin-grid{gap:12px}.category-card,.works-card{padding:14px}.work-tools{grid-template-columns:1fr}.work-manager{grid-template-columns:1fr}.work-list{max-height:300px}.work-form{border:0;border-top:1px solid #e9e9e6;padding:14px 0 0}.publish-bar{align-items:stretch;flex-direction:column}.publish-button{width:100%}.form-row{grid-template-columns:1fr 1fr}}
