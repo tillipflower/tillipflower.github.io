@@ -348,3 +348,5 @@
 @keyframes walker-stride{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
 @media(max-width:620px){.world-walker{width:76px;height:52px}.walker-label{right:-5px;top:18px;padding:2px 4px;font-size:7px}}
 @media(prefers-reduced-motion:reduce){.world-walker.is-walking .walker-figure{animation-duration:.7s}.world-walker.is-walking .walker-tentacles{animation-duration:.8s}}
+
+body.map-walker-active #portfolio-cursor,body.map-walker-active .liquid-cursor-canvas{opacity:0!important;visibility:hidden!important;}
