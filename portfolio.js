@@ -9,7 +9,7 @@
   const log = $('#walk-log');
   const dialog = $('#project-dialog');
   let categories = [];
-  const views = { '3d': 'SPATIAL INDEX', planes: 'PROJECT PLANES', venn: 'PROJECT FIELDS', table: 'FULL WORK INDEX', rogue: 'MUSEUM WALK' };
+  const views = { '3d': 'PROJECT MAP', planes: 'PROJECT PLANES', venn: 'PROJECT FIELDS', table: 'FULL WORK INDEX', rogue: 'MUSEUM WALK' };
   let works = [];
   let mode = '3d';
   let activeCategory = 'ALL';
@@ -153,7 +153,7 @@
 
   function resetOrbit() {
     yaw = -8; pitch = 36; zoom = 1; panX = 0; panY = 0;
-    const room = $('.spatial-room');
+    const room = $('.spatial-room') || $('.map-scene');
     if (room) room.style.transformOrigin = '50% 50%';
     applyOrbit();
     addLog('VIEW / RESET TO CENTER');
@@ -162,7 +162,7 @@
   function updateStatus() {
     $('#stat-works').textContent = String(works.length).padStart(2, '0');
     $('#stat-seen').textContent = String(seen.size).padStart(2, '0');
-    $('#stat-view').textContent = mode === 'rogue' ? '1BIT' : mode.toUpperCase();
+    $('#stat-view').textContent = mode === '3d' ? 'MAP' : mode === 'rogue' ? '1BIT' : mode.toUpperCase();
     $('#stage-counter').textContent = String(visibleWorks().length).padStart(2, '0') + ' / ' + String(works.length).padStart(2, '0');
     $('#index-count').textContent = String(visibleWorks().length).padStart(2, '0');
     $('#stage-heading').textContent = 'SELECTED WORK / ' + views[mode];
@@ -252,10 +252,9 @@
     button.addEventListener('mouseenter', () => selectWork(work, false));
     button.addEventListener('focus', () => selectWork(work, false));
     button.addEventListener('click', () => {
-      const now = Date.now();
-      if (lastTap.id === work.id && now - lastTap.time < 850) openDetails(work);
-      else { selectWork(work); focusWorkCard(work); addLog('BROUGHT ' + codeFor(work) + ' FORWARD / CLICK AGAIN TO OPEN'); }
-      lastTap = { id: work.id, time: now };
+      selectWork(work);
+      focusWorkCard(work);
+      openDetails(work);
     });
     button.addEventListener('dblclick', event => { event.preventDefault(); openDetails(work); });
   }
@@ -284,71 +283,100 @@
 
   function render3d(items) {
     const field = document.createElement('div');
-    field.className = 'space-field';
-    const room = document.createElement('div');
-    room.className = 'spatial-room';
-    room.innerHTML = '<div class="sphere-shell" aria-hidden="true"><span class="sphere-ring ring-equator"></span><span class="sphere-ring ring-diagonal-a"></span><span class="sphere-ring ring-diagonal-b"></span></div><span class="space-label label-top"></span><span class="space-label label-left"></span><span class="space-label label-right">INSTALLATION · PERFORMANCE</span><span class="space-label label-bottom">PAST · PRESENT · FUTURE</span>';
-    room.querySelector('.label-top').textContent = categories.map(category => category.name || category.id).join(' · ');
-    room.querySelector('.label-left').textContent = works.length + ' WORKS IN ORBIT';
-    const width = Math.max(360, viewport.clientWidth);
-    const height = Math.max(350, viewport.clientHeight);
-    const roomWidth = width * 0.9;
-    const roomHeight = height * 0.94;
-    const centerX = roomWidth / 2;
-    const centerY = roomHeight / 2;
-    const sphereRadius = Math.min(roomWidth * 0.38, roomHeight * 0.38);
-    room.querySelector('.sphere-shell').style.width = (sphereRadius * 2) + 'px';
-    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-    orbitLinks = new Map();
-    const routes = document.createElement('div');
-    routes.classList.add('orbit-routes');
-    routes.setAttribute('aria-hidden', 'true');
-    const origin = document.createElement('span');
-    origin.className = 'orbit-origin';
-    origin.setAttribute('aria-hidden', 'true');
-    origin.appendChild(document.createElement('i'));
-    room.append(routes, origin);
-    items.forEach((work, i) => {
-      let seed = 2166136261;
-      for (const character of work.id) seed = Math.imul(seed ^ character.charCodeAt(0), 16777619) >>> 0;
-      const random = () => {
+    field.className = 'space-field map-field';
+    const scene = document.createElement('div');
+    scene.className = 'map-scene';
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', 'particle-map');
+    svg.setAttribute('viewBox', '0 0 1200 700');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    const palette = ['#174dff', '#b51cff', '#f124c8', '#f15a29', '#a4df00', '#10b8d7', '#ffbf00'];
+    const randomFor = seedValue => {
+      let seed = seedValue >>> 0;
+      return () => {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
         return seed / 4294967296;
       };
-      const sphereY = 1 - 2 * ((i + 0.5) / Math.max(1, items.length));
-      const sphereRing = Math.sqrt(Math.max(0, 1 - sphereY * sphereY));
-      const angle = i * goldenAngle + Math.PI / 4;
-      const sphereX = Math.cos(angle) * sphereRing * sphereRadius;
-      const sphereOffsetY = sphereY * sphereRadius;
-      const sphereZ = Math.sin(angle) * sphereRing * sphereRadius;
-      const holder = workNode(work, 'node-position');
-      holder.style.setProperty('--node-x', 'calc(50% + ' + sphereX + 'px)');
-      holder.style.setProperty('--node-y', 'calc(50% + ' + sphereOffsetY + 'px)');
-      holder.style.setProperty('--node-z', sphereZ + 'px');
-      holder.dataset.sphereX = String(sphereX);
-      holder.dataset.sphereY = String(sphereOffsetY);
-      holder.dataset.sphereZ = String(sphereZ);
-      holder.style.setProperty('--node-delay', Math.min(i * 45, 700) + 'ms');
-      holder.style.setProperty('--float-duration', (5.6 + random() * 2.8) + 's');
-      holder.style.setProperty('--float-delay', (-random() * 5) + 's');
-      holder.style.setProperty('--card-tilt', (((random() * 2) - 1) * 2.2) + 'deg');
-      holder.style.setProperty('--float-x', (((random() * 2) - 1) * 8) + 'px');
-      if (work.id === focusedId) holder.classList.add('is-focused');
-      const link = document.createElement('div');
-      link.className = 'orbit-link' + (work.id === selectedId ? ' is-selected' : '');
-      link.dataset.workId = work.id;
-      routes.appendChild(link);
-      orbitLinks.set(work.id, { element: link, x: sphereX, y: sphereOffsetY, z: sphereZ, centerX: centerX, centerY: centerY });
-      const drift = document.createElement('div');
-      drift.className = 'node-drift';
-      const float = document.createElement('div');
-      float.className = 'node-float';
-      float.appendChild(holder.firstElementChild);
-      drift.appendChild(float);
-      holder.appendChild(drift);
-      room.appendChild(holder);
+    };
+    const addSvgElement = (tag, attributes) => {
+      const element = document.createElementNS(svgNS, tag);
+      Object.keys(attributes).forEach(key => element.setAttribute(key, attributes[key]));
+      svg.appendChild(element);
+      return element;
+    };
+    addSvgElement('path', { d: 'M 35 385 C 165 270 245 300 365 355 S 560 440 660 325 S 860 188 1000 285 S 1110 414 1180 330', fill: 'none', stroke: '#a9a9a9', 'stroke-width': '1', opacity: '.55' });
+    addSvgElement('path', { d: 'M 70 180 C 280 70 310 625 575 530 S 910 130 1125 515', fill: 'none', stroke: '#c9c9c9', 'stroke-width': '1', opacity: '.5' });
+    addSvgElement('path', { d: 'M 600 85 L 600 620 M 155 350 L 1050 350', fill: 'none', stroke: '#c6c6c6', 'stroke-width': '1', opacity: '.7' });
+    addSvgElement('path', { d: 'M 590 350 L 610 350 M 600 340 L 600 360', fill: 'none', stroke: '#222', 'stroke-width': '2' });
+
+    categories.forEach((category, categoryIndex) => {
+      const random = randomFor(9031 + categoryIndex * 7919);
+      const color = palette[categoryIndex % palette.length];
+      const opacity = activeCategory === 'ALL' || activeCategory === category.id ? '.82' : '.14';
+      const count = Math.max(110, Math.min(190, items.length * 10));
+      const stream = document.createElementNS(svgNS, 'path');
+      const offset = categoryIndex - (categories.length - 1) / 2;
+      const y1 = 350 + offset * 74;
+      const y2 = 350 - offset * 56;
+      stream.setAttribute('d', 'M 45 ' + y1 + ' C 220 ' + (y1 - 150) + ' 320 ' + (y1 + 160) + ' 490 ' + (y1 + 28) + ' S 755 ' + (y2 - 145) + ' 900 ' + y2 + ' S 1070 ' + (y2 + 125) + ' 1180 ' + (y2 - 18));
+      stream.setAttribute('fill', 'none');
+      stream.setAttribute('stroke', color);
+      stream.setAttribute('stroke-width', '1');
+      stream.setAttribute('opacity', activeCategory === 'ALL' || activeCategory === category.id ? '.17' : '.035');
+      svg.appendChild(stream);
+      for (let index = 0; index < count; index += 1) {
+        const u = random();
+        const x = 30 + u * 1140;
+        const curve = y1 + Math.sin(u * Math.PI * 2.2 + categoryIndex * .7) * 96 + Math.sin(u * Math.PI * 5.1 + categoryIndex) * 31;
+        const noise = (random() + random() + random() - 1.5) * 122;
+        const circle = document.createElementNS(svgNS, random() > .91 ? 'rect' : 'circle');
+        const radius = .8 + random() * 2.4;
+        if (circle.tagName.toLowerCase() === 'rect') {
+          circle.setAttribute('x', String(x));
+          circle.setAttribute('y', String(curve + noise));
+          circle.setAttribute('width', String(radius * 2));
+          circle.setAttribute('height', String(radius * 2));
+        } else {
+          circle.setAttribute('cx', String(x));
+          circle.setAttribute('cy', String(curve + noise));
+          circle.setAttribute('r', String(radius));
+        }
+        circle.setAttribute('fill', color);
+        circle.setAttribute('opacity', String((.23 + random() * .7) * (opacity === '.82' ? 1 : .32)));
+        svg.appendChild(circle);
+      }
+      if (categoryIndex < 5) {
+        const label = document.createElementNS(svgNS, 'text');
+        label.setAttribute('x', String(570));
+        label.setAttribute('y', String(118 + categoryIndex * 25));
+        label.setAttribute('fill', color);
+        label.setAttribute('font-size', '12');
+        label.setAttribute('font-family', 'Inconsolata, monospace');
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('opacity', opacity);
+        label.textContent = category.name || category.id;
+        svg.appendChild(label);
+      }
     });
-    field.appendChild(room);
+    scene.appendChild(svg);
+    const columns = viewport.clientWidth < 620 ? 3 : 5;
+    const rows = Math.ceil(items.length / columns);
+    items.forEach((work, index) => {
+      const holder = workNode(work, 'node-position map-position');
+      const column = index % columns;
+      const row = Math.floor(index / columns);
+      const left = 7 + (column + .5) * 86 / columns + (row % 2 ? 2 : -2);
+      const top = 20 + (row + .52) * 60 / Math.max(1, rows) + Math.sin(index * 1.7) * 3.3;
+      holder.style.left = left + '%';
+      holder.style.top = top + '%';
+      holder.style.setProperty('--node-order', String(20 + row));
+      holder.style.setProperty('--node-delay', Math.min(index * 28, 500) + 'ms');
+      if (work.id === focusedId) holder.classList.add('is-focused');
+      scene.appendChild(holder);
+    });
+    field.appendChild(scene);
     stageContent.appendChild(field);
     applyOrbit();
   }
@@ -544,7 +572,7 @@
     else renderRogue(items);
     const hint = $('#stage-hint');
     hint.hidden = mode === 'table';
-    hint.textContent = mode === '3d' ? 'DRAG TO ORBIT · CTRL + SCROLL OR + / − TO ZOOM · DOUBLE CLICK TO RESET' : mode === 'rogue' ? 'ARROWS / WASD TO WALK · ENTER / Z / X TO OPEN' : 'HOVER TO PREVIEW · CLICK TWICE TO OPEN';
+    hint.textContent = mode === '3d' ? 'DRAG TO PAN · CLICK A WORK TO READ · + / − TO ZOOM' : mode === 'rogue' ? 'ARROWS / WASD TO WALK · ENTER / Z / X TO OPEN' : 'CLICK A WORK TO READ';
     $('#stage-controls').hidden = mode !== '3d';
     updateStatus();
   }
@@ -556,64 +584,136 @@
     updateSelectedPanel();
   }
 
+  function safeDetailUrl(value) {
+    try {
+      const url = new URL(value, location.href);
+      return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+    } catch (_) { return ''; }
+  }
+
+  function appendSafeRichHtml(target, value) {
+    const allowed = new Set(['P', 'DIV', 'BR', 'STRONG', 'B', 'EM', 'I', 'UL', 'OL', 'LI', 'H3', 'BLOCKQUOTE', 'A', 'IMG']);
+    const parsed = new DOMParser().parseFromString(String(value || ''), 'text/html');
+    const copy = (source, parent) => Array.from(source.childNodes).forEach(node => {
+      if (node.nodeType === Node.TEXT_NODE) { parent.appendChild(document.createTextNode(node.textContent || '')); return; }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const tag = node.tagName.toUpperCase();
+      if (!allowed.has(tag)) { copy(node, parent); return; }
+      const clean = document.createElement(tag.toLowerCase());
+      if (tag === 'A') {
+        const href = safeDetailUrl(node.getAttribute('href') || '');
+        if (!href) { copy(node, parent); return; }
+        clean.href = href;
+        clean.target = '_blank';
+        clean.rel = 'noopener noreferrer';
+      }
+      if (tag === 'IMG') {
+        const src = safeDetailUrl(node.getAttribute('src') || '');
+        if (!src) return;
+        clean.src = src;
+        clean.alt = node.getAttribute('alt') || '';
+        clean.loading = 'lazy';
+      }
+      copy(node, clean);
+      parent.appendChild(clean);
+    });
+    copy(parsed.body, target);
+  }
+
   function renderDetailsContent(work) {
     const content = $('#detail-content');
     content.replaceChildren();
     if (work.cover && work.type !== 'videos') {
-      const cover = document.createElement('img');
-      cover.className = 'detail-cover';
-      cover.src = work.cover;
-      cover.alt = work.title;
-      content.appendChild(cover);
+      const coverSrc = safeDetailUrl(work.cover);
+      if (coverSrc) {
+        const cover = document.createElement('img');
+        cover.className = 'detail-cover';
+        cover.src = coverSrc;
+        cover.alt = work.title;
+        content.appendChild(cover);
+      }
     }
+    const projectGallery = Array.isArray(work.gallery) ? work.gallery : [];
     if (work.type === 'images') {
       const grid = document.createElement('div');
       grid.className = 'detail-gallery';
-      work.archiveItems.forEach(item => {
+      [...projectGallery, ...(work.archiveItems || [])].forEach(item => {
+        const src = safeDetailUrl(item.src || item.url);
+        if (!src) return;
         const figure = document.createElement('figure');
         const image = document.createElement('img');
         image.loading = 'lazy';
-        image.src = item.src;
-        image.alt = item.title;
+        image.src = src;
+        image.alt = item.title || work.title;
         const caption = document.createElement('figcaption');
-        caption.textContent = item.title;
+        caption.textContent = item.title || '';
         figure.append(image, caption);
         grid.appendChild(figure);
       });
       content.appendChild(grid);
     } else if (work.type === 'videos') {
-      work.archiveItems.forEach(item => {
+      (work.archiveItems || []).forEach(item => {
+        const href = safeDetailUrl(item.href || item.url);
+        if (!href) return;
         const anchor = document.createElement('a');
         anchor.className = 'detail-video';
-        anchor.href = item.href;
+        anchor.href = href;
         anchor.target = '_blank';
         anchor.rel = 'noopener noreferrer';
-        const image = document.createElement('img');
-        image.loading = 'lazy';
-        image.src = item.src;
-        image.alt = '';
+        const src = safeDetailUrl(item.src || item.thumbnail);
+        if (src) {
+          const image = document.createElement('img');
+          image.loading = 'lazy';
+          image.src = src;
+          image.alt = '';
+          anchor.appendChild(image);
+        }
         const title = document.createElement('span');
-        title.textContent = item.title + ' ↗';
-        anchor.append(image, title);
+        title.textContent = (item.title || work.title) + ' ↗';
+        anchor.appendChild(title);
         content.appendChild(anchor);
       });
     } else {
-      work.details.forEach(text => {
-        const paragraph = document.createElement('p');
-        paragraph.textContent = text;
-        content.appendChild(paragraph);
-      });
-      work.links.forEach(item => {
-        const anchor = document.createElement('a');
-        anchor.className = 'media-link detail-link';
-        anchor.href = item.href;
-        anchor.target = '_blank';
-        anchor.rel = 'noopener noreferrer';
-        anchor.textContent = item.title + ' ↗';
-        content.appendChild(anchor);
-        content.appendChild(document.createElement('br'));
-      });
+      if (work.bodyHtml) appendSafeRichHtml(content, work.bodyHtml);
+      else {
+        const lines = Array.isArray(work.details) && work.details.length ? work.details : (work.summary ? [work.summary] : []);
+        lines.forEach(text => {
+          const paragraph = document.createElement('p');
+          paragraph.textContent = text;
+          content.appendChild(paragraph);
+        });
+      }
+      if (projectGallery.length) {
+        const grid = document.createElement('div');
+        grid.className = 'detail-gallery';
+        projectGallery.forEach(item => {
+          const src = safeDetailUrl(item.src);
+          if (!src) return;
+          const figure = document.createElement('figure');
+          const image = document.createElement('img');
+          image.loading = 'lazy';
+          image.src = src;
+          image.alt = item.title || work.title;
+          const caption = document.createElement('figcaption');
+          caption.textContent = item.title || '';
+          figure.append(image, caption);
+          grid.appendChild(figure);
+        });
+        content.appendChild(grid);
+      }
     }
+    (work.links || []).forEach(item => {
+      const href = safeDetailUrl(item.href);
+      if (!href) return;
+      const anchor = document.createElement('a');
+      anchor.className = 'media-link detail-link';
+      anchor.href = href;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
+      anchor.textContent = (item.title || 'Open link') + ' ↗';
+      content.appendChild(anchor);
+      content.appendChild(document.createElement('br'));
+    });
   }
 
   function openDetails(work) {
@@ -622,7 +722,13 @@
     $('#detail-number').textContent = categoryName(work.category) + ' / ' + codeFor(work) + ' / ' + work.label;
     $('#detail-title').textContent = work.title;
     $('#detail-meta').textContent = work.meta || categoryName(work.category);
-    $('#detail-page-link').href = work.sourcePath;
+    const pageLink = $('#detail-page-link');
+    if (work.sourcePath) {
+      pageLink.href = work.sourcePath;
+      pageLink.hidden = false;
+    } else {
+      pageLink.hidden = true;
+    }
     renderDetailsContent(work);
     if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
     else dialog.setAttribute('open', 'open');
@@ -631,7 +737,21 @@
 
   function applyOrbit() {
     const room = $('.spatial-room');
-    if (!room) return;
+    if (!room) {
+      const map = $('.map-scene');
+      if (!map) return;
+      map.style.transform = 'translate3d(' + panX + 'px,' + panY + 'px,0) scale(' + zoom + ')';
+      document.querySelectorAll('.map-position').forEach((holder, index) => {
+        holder.classList.remove('is-back-side', 'is-occluded');
+        holder.style.setProperty('--focus-x', '0px');
+        holder.style.setProperty('--focus-y', '0px');
+        holder.style.setProperty('--focus-z', '0px');
+        const selected = holder.classList.contains('is-focused');
+        holder.style.zIndex = String(selected ? 7000 : 20 + index);
+        holder.style.transform = 'translate(-50%,-50%) scale(' + (selected ? '1.07' : '1') + ')';
+      });
+      return;
+    }
     room.style.transform = 'translate3d(' + panX + 'px,' + panY + 'px,0) rotateX(' + pitch + 'deg) rotateZ(' + yaw + 'deg) scale(' + zoom + ')';
     const yawRad = yaw * Math.PI / 180;
     const pitchRad = pitch * Math.PI / 180;
@@ -761,8 +881,8 @@
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
 
   viewport.addEventListener('pointerdown', event => {
-    if (mode !== '3d' || event.target.closest('button')) return;
-    dragMode = event.button === 1 || event.button === 2 || event.shiftKey ? 'pan' : 'orbit';
+    if (mode !== '3d' || event.target.closest('button') || event.pointerType === 'touch') return;
+    dragMode = 'pan';
     dragState = { x: event.clientX, y: event.clientY, yaw: yaw, pitch: pitch, panX: panX, panY: panY };
     viewport.classList.add('is-manipulating');
     viewport.setPointerCapture(event.pointerId);
@@ -778,8 +898,8 @@
       panX = dragState.panX + event.clientX - dragState.x;
       panY = dragState.panY + event.clientY - dragState.y;
     } else {
-      yaw = dragState.yaw + (event.clientX - dragState.x) * 0.22;
-      pitch = Math.max(28, Math.min(78, dragState.pitch - (event.clientY - dragState.y) * 0.18));
+      panX = dragState.panX + event.clientX - dragState.x;
+      panY = dragState.panY + event.clientY - dragState.y;
     }
     applyOrbit();
   });
@@ -831,6 +951,8 @@
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => { if (mode === '3d') renderStage(); }, 120);
   });
+
+  window.showPortfolioWork = openDetails;
 
   async function init() {
     try {
