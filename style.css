@@ -288,3 +288,19 @@ a { color: inherit; }
     pointer-events: none;
   }
 }
+
+
+/* High-contrast sculpted orb pattern based on the supplied reference. */
+@media (hover: hover) and (pointer: fine), (hover: none), (pointer: coarse) {
+  .portfolio-cursor .cursor-mark {
+    width: 36px;
+    height: 36px;
+    border: 0;
+    background: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%20100'%3E%3Cdefs%3E%3CradialGradient%20id%3D's'%20cx%3D'.32'%20cy%3D'.22'%3E%3Cstop%20stop-color%3D'%2523fff'%2F%3E%3Cstop%20offset%3D'.62'%20stop-color%3D'%2523f0f0f0'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%2523a9a9a9'%2F%3E%3C%2FradialGradient%3E%3ClinearGradient%20id%3D'g'%20x2%3D'.85'%20y2%3D'1'%3E%3Cstop%20stop-color%3D'%2523fff'%2F%3E%3Cstop%20offset%3D'.55'%20stop-color%3D'%2523e8e8e8'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%25239b9b9b'%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Ccircle%20cx%3D'50'%20cy%3D'50'%20r%3D'47'%20fill%3D'%2523040404'%2F%3E%3Cg%20stroke%3D'%2523060606'%20stroke-width%3D'2.3'%20stroke-linejoin%3D'round'%3E%3Cpath%20fill%3D'url(%2523s)'%20d%3D'M47%208C36%206%2025%2010%2020%2019c4%2010%2015%2015%2027%2014V9z'%2F%3E%3Cpath%20fill%3D'url(%2523g)'%20d%3D'M53%208c11-2%2022%202%2027%2011-4%2010-15%2015-27%2014V9z'%2F%3E%3Cpath%20fill%3D'url(%2523g)'%20d%3D'M10%2028c10-8%2025-5%2032%205%207%2011%206%2030%200%2043-4%208-10%2012-15%2014C14%2078%207%2056%2010%2028z'%2F%3E%3Cpath%20fill%3D'url(%2523s)'%20d%3D'M90%2028c-10-8-25-5-32%205-7%2011-6%2030%200%2043%204%208%2010%2012%2015%2014%2013-12%2020-34%2017-62z'%2F%3E%3Cpath%20fill%3D'url(%2523s)'%20d%3D'M29%2081c7-12%2017-16%2021-15v25c-7%201-14-2-21-10z'%2F%3E%3Cpath%20fill%3D'url(%2523g)'%20d%3D'M71%2081c-7-12-17-16-21-15v25c7%201%2014-2%2021-10z'%2F%3E%3C%2Fg%3E%3Cpath%20d%3D'M50%2010v80'%20stroke%3D'%2523666'%20stroke-opacity%3D'.36'%20stroke-width%3D'1'%2F%3E%3Ccircle%20cx%3D'34'%20cy%3D'29'%20r%3D'17'%20fill%3D'%2523fff'%20opacity%3D'.13'%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+    box-shadow: 0 2px 7px #0004, 0 0 5px #fff9;
+    backdrop-filter: none;
+  }
+  .portfolio-cursor .cursor-mark::before,
+  .portfolio-cursor .cursor-mark::after { display: none; }
+  .portfolio-cursor.is-open .cursor-mark { width: 38px; height: 38px; }
+}
