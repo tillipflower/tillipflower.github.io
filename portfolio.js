@@ -404,13 +404,11 @@
     function project(point, lift) {
       const w = world.width;
       const h = world.height;
-      const rx = Math.min(w * .425, h * .76);
-      const ry = Math.min(h * .415, w * .42);
-      const rz = Math.min(h * .44, w * .38);
+      const sphereRadius = Math.min(w * .425, h * .415);
       const scale3d = 1 + (lift || 0);
-      let x = point.x * rx * scale3d;
-      let y = point.y * ry * scale3d;
-      let z = point.z * rz * scale3d;
+      let x = point.x * sphereRadius * scale3d;
+      let y = point.y * sphereRadius * scale3d;
+      let z = point.z * sphereRadius * scale3d;
       const cy = Math.cos(yaw), sy = Math.sin(yaw);
       const x1 = x * cy + z * sy;
       const z1 = -x * sy + z * cy;
@@ -424,7 +422,7 @@
         y: h * .51 + panY + y2 * perspective * zoom,
         depth: z2,
         scale: perspective * zoom,
-        visible: z2 > -rz * .12
+        visible: z2 > -sphereRadius * .12
       };
     }
 
@@ -476,10 +474,9 @@
     function walkToScreenPoint(clientX, clientY) {
       const rect = viewport.getBoundingClientRect();
       const sceneRect = scene.getBoundingClientRect();
-      const rx = Math.min(world.width * .425, world.height * .76);
-      const ry = Math.min(world.height * .415, world.width * .42);
-      let x = (clientX - sceneRect.left - (world.width * .5 + panX)) / Math.max(1, rx * zoom);
-      let y = -(clientY - sceneRect.top - (world.height * .51 + panY)) / Math.max(1, ry * zoom);
+      const sphereRadius = Math.min(world.width * .425, world.height * .415);
+      let x = (clientX - sceneRect.left - (world.width * .5 + panX)) / Math.max(1, sphereRadius * zoom);
+      let y = -(clientY - sceneRect.top - (world.height * .51 + panY)) / Math.max(1, sphereRadius * zoom);
       const radius = Math.hypot(x, y);
       if (radius > .76) { x *= .76 / radius; y *= .76 / radius; }
       beginWalkerTrip(cameraToWorldPoint(x, y, Math.sqrt(Math.max(.01, 1 - x * x - y * y))));
