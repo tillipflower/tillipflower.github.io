@@ -435,7 +435,7 @@
     }
 
     function randomWalkerPoint(forceFront) {
-      if (!forceFront && Math.random() < .28) {
+      if (!forceFront && Math.random() < .12) {
         const vertical = Math.random() * 2 - 1;
         const angle = Math.random() * Math.PI * 2;
         const ring = Math.sqrt(1 - vertical * vertical);
@@ -477,9 +477,18 @@
       const sphereRadius = Math.min(world.width * .425, world.height * .415);
       let x = (clientX - sceneRect.left - (world.width * .5 + panX)) / Math.max(1, sphereRadius * zoom);
       let y = -(clientY - sceneRect.top - (world.height * .51 + panY)) / Math.max(1, sphereRadius * zoom);
-      const radius = Math.hypot(x, y);
-      if (radius > .76) { x *= .76 / radius; y *= .76 / radius; }
-      beginWalkerTrip(cameraToWorldPoint(x, y, Math.sqrt(Math.max(.01, 1 - x * x - y * y))));
+      const screenRadius = Math.hypot(x, y);
+      if (screenRadius > .76) { x *= .76 / screenRadius; y *= .76 / screenRadius; }
+      const camera = Math.max(world.width, world.height) * 2.65;
+      let cameraX = x, cameraY = y;
+      for (let i = 0; i < 4; i += 1) {
+        const cameraZ = Math.sqrt(Math.max(.01, 1 - cameraX * cameraX - cameraY * cameraY));
+        const perspective = camera / Math.max(camera * .45, camera - cameraZ * sphereRadius);
+        cameraX = x / perspective;
+        cameraY = y / perspective;
+      }
+      const cameraZ = Math.sqrt(Math.max(.01, 1 - cameraX * cameraX - cameraY * cameraY));
+      beginWalkerTrip(cameraToWorldPoint(cameraX, cameraY, cameraZ));
       addLog('WALKER / FOLLOWING YOUR TAP');
     }
 
