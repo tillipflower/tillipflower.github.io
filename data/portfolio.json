@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "initialized": false,
+  "categories": [
+    {
+      "id": "ARTS",
+      "name": "ARTS",
+      "path": "arts/index.html"
+    },
+    {
+      "id": "CURATORIAL",
+      "name": "CURATORIAL",
+      "path": "curatorial/index.html"
+    },
+    {
+      "id": "COMMERCIAL",
+      "name": "COMMERCIAL",
+      "path": "commercial/index.html"
+    }
+  ],
+  "works": []
+}
