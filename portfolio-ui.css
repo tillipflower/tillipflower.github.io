@@ -43,7 +43,7 @@
 .image-symbol, .video-symbol { font-size: 14px; }
 .console-center { display: flex; min-height: 0; min-width: 0; flex-direction: column; }
 .stage-meta { display: flex; justify-content: space-between; gap: 12px; padding: 12px 17px 8px; color: #555; }
-.gallery-viewport { position: relative; flex: 1; min-height: 0; overflow: hidden; isolation: isolate; background: #fff; cursor: grab; touch-action: pan-y; outline-offset: -3px; }
+.gallery-viewport { position: relative; flex: 1; min-height: 0; overflow: hidden; isolation: isolate; background: #fff; cursor: grab; touch-action: pan-y pinch-zoom; outline-offset: -3px; }
 .gallery-viewport:active { cursor: grabbing; }
 .gallery-viewport:focus-visible { outline: 1px solid #777; }
 .gallery-grid { position: absolute; inset: 7%; opacity: .8; pointer-events: none; background-image: linear-gradient(#f0f0f0 1px, transparent 1px), linear-gradient(90deg, #f0f0f0 1px, transparent 1px); background-size: 36px 36px; mask-image: radial-gradient(ellipse, #000 15%, transparent 78%); }
@@ -51,6 +51,12 @@
 .stage-loading { position: absolute; inset: 50% 0 auto; margin: 0; text-align: center; color: #666; font-size: 11px; }
 .stage-hint { position: absolute; z-index: 3; left: 50%; bottom: 12px; max-width: calc(100% - 18px); transform: translateX(-50%); padding: 4px 7px; background: #fff; color: #555; font-size: 9px; letter-spacing: .04em; text-align: center; white-space: normal; pointer-events: none; }
 .stage-hint span { padding: 0 5px; color: #999; }
+.stage-controls { position: absolute; z-index: 4; top: 12px; right: 12px; display: flex; gap: 4px; padding: 4px; border: 1px solid #d8d8d8; background: #ffffffed; box-shadow: 0 2px 9px #0000000c; }
+.stage-controls[hidden] { display: none; }
+.stage-controls button { display: grid; width: 29px; height: 28px; place-items: center; border: 1px solid #d3d3d3; background: #fff; color: #222; font: 14px 'Inconsolata', monospace; cursor: pointer; }
+.stage-controls button:hover, .stage-controls button:focus-visible { border-color: #222; background: #f2f2f2; outline: none; }
+.stage-empty { position: absolute; top: 50%; left: 50%; width: min(90%, 320px); transform: translate(-50%,-50%); margin: 0; color: #777; font-size: 10px; letter-spacing: .08em; text-align: center; }
+
 .space-field { position: absolute; inset: 0; perspective: 900px; overflow: hidden; }
 .spatial-room { position: absolute; inset: 3% 5%; transform-style: preserve-3d; transform-origin: 50% 50%; transition: transform .18s cubic-bezier(.16,1,.3,1), transform-origin .14s ease-out; }
 .gallery-viewport.is-manipulating .spatial-room { transition: none; }
@@ -128,6 +134,8 @@
 .venn-circle.curatorial-circle { bottom: 2%; left: 1%; border-style: dashed; }
 .venn-circle.commercial-circle { bottom: 2%; right: 1%; border-style: dotted; }
 .venn-items { display: flex; justify-content: center; flex-wrap: wrap; align-content: center; gap: 4px; }
+.venn-view.multi-venn { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); align-content: center; gap: 12px; overflow: auto; }
+.venn-view.multi-venn .venn-circle { position: relative; inset: auto; width: 100%; height: auto; min-height: 150px; border-radius: 50%; }
 .venn-item { width: 24px; height: 24px; border: 1px solid #444; border-radius: 50%; background: #fff; color: #222; font: 9px 'Inconsolata', monospace; cursor: pointer; }
 .venn-item:hover, .venn-item[aria-pressed=true] { background: #222; color: #fff; }
 .table-view { position: absolute; inset: 4% 3% 8%; overflow: auto; background: #fff; }
