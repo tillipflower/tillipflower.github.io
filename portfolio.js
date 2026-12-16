@@ -19,8 +19,8 @@
   let seen = new Set();
   let turns = 0;
   let player = { x: 1, y: 12 };
-  let yaw = -8;
-  let pitch = 36;
+  let yaw = -.12;
+  let pitch = .08;
   let zoom = 1;
   let panX = 0;
   let panY = 0;
@@ -28,6 +28,7 @@
   let dragState = null;
   let resizeTimer = 0;
   let orbitLinks = new Map();
+  let mapWorld = null;
 
   function addLog(message) {
     const line = document.createElement('p');
@@ -152,9 +153,8 @@
   }
 
   function resetOrbit() {
-    yaw = -8; pitch = 36; zoom = 1; panX = 0; panY = 0;
-    const room = $('.spatial-room') || $('.map-scene');
-    if (room) room.style.transformOrigin = '50% 50%';
+    yaw = -.12; pitch = .08; zoom = 1; panX = 0; panY = 0;
+    if (mapWorld) { mapWorld.targetYaw = yaw; mapWorld.targetPitch = pitch; }
     applyOrbit();
     addLog('VIEW / RESET TO CENTER');
   }
@@ -206,6 +206,15 @@
       const card = $('.work-node', holder);
       holder.classList.toggle('is-focused', Boolean(card && card.dataset.workId === focusedId));
     });
+    if (mapWorld && mapWorld.canvas.isConnected) {
+      const record = mapWorld.nodes.find(item => item.work.id === work.id);
+      if (record) {
+        const point = record.unit;
+        mapWorld.targetYaw = Math.atan2(-point.x, point.z);
+        const rotatedZ = -point.x * Math.sin(mapWorld.targetYaw) + point.z * Math.cos(mapWorld.targetYaw);
+        mapWorld.targetPitch = Math.max(-1.05, Math.min(1.05, Math.atan2(point.y, rotatedZ)));
+      }
+    }
     applyOrbit();
   }
 
@@ -282,103 +291,238 @@
   }
 
   function render3d(items) {
+    if (mapWorld && mapWorld.raf) cancelAnimationFrame(mapWorld.raf);
     const field = document.createElement('div');
     field.className = 'space-field map-field';
     const scene = document.createElement('div');
     scene.className = 'map-scene';
-    const svgNS = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(svgNS, 'svg');
-    svg.setAttribute('class', 'particle-map');
-    svg.setAttribute('viewBox', '0 0 1200 700');
-    svg.setAttribute('preserveAspectRatio', 'none');
-    svg.setAttribute('aria-hidden', 'true');
-    const palette = ['#174dff', '#b51cff', '#f124c8', '#f15a29', '#a4df00', '#10b8d7', '#ffbf00'];
-    const randomFor = seedValue => {
-      let seed = seedValue >>> 0;
-      return () => {
-        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-        return seed / 4294967296;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'particle-map';
+    canvas.setAttribute('aria-hidden', 'true');
+    const ctx = canvas.getContext('2d', { alpha: true });
+    const palette = ['#174dff', '#a51cff', '#f124c8', '#f15a29', '#a4df00', '#10b8d7', '#ffbf00'];
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    const particleCount = Math.max(620, Math.min(1020, items.length * 38));
+    const particles = Array.from({ length: particleCount }, (_, i) => {
+      const y = 1 - (i / Math.max(1, particleCount - 1)) * 2;
+      const ring = Math.sqrt(Math.max(0, 1 - y * y));
+      const angle = goldenAngle * i;
+      return {
+        x: Math.cos(angle) * ring,
+        y: y,
+        z: Math.sin(angle) * ring,
+        color: palette[Math.floor((((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2) * palette.length)]
       };
-    };
-    const addSvgElement = (tag, attributes) => {
-      const element = document.createElementNS(svgNS, tag);
-      Object.keys(attributes).forEach(key => element.setAttribute(key, attributes[key]));
-      svg.appendChild(element);
-      return element;
-    };
-    addSvgElement('path', { d: 'M 35 385 C 165 270 245 300 365 355 S 560 440 660 325 S 860 188 1000 285 S 1110 414 1180 330', fill: 'none', stroke: '#a9a9a9', 'stroke-width': '1', opacity: '.55' });
-    addSvgElement('path', { d: 'M 70 180 C 280 70 310 625 575 530 S 910 130 1125 515', fill: 'none', stroke: '#c9c9c9', 'stroke-width': '1', opacity: '.5' });
-    addSvgElement('path', { d: 'M 600 85 L 600 620 M 155 350 L 1050 350', fill: 'none', stroke: '#c6c6c6', 'stroke-width': '1', opacity: '.7' });
-    addSvgElement('path', { d: 'M 590 350 L 610 350 M 600 340 L 600 360', fill: 'none', stroke: '#222', 'stroke-width': '2' });
-
-    categories.forEach((category, categoryIndex) => {
-      const random = randomFor(9031 + categoryIndex * 7919);
-      const color = palette[categoryIndex % palette.length];
-      const opacity = activeCategory === 'ALL' || activeCategory === category.id ? '.82' : '.14';
-      const count = Math.max(110, Math.min(190, items.length * 10));
-      const stream = document.createElementNS(svgNS, 'path');
-      const offset = categoryIndex - (categories.length - 1) / 2;
-      const y1 = 350 + offset * 74;
-      const y2 = 350 - offset * 56;
-      stream.setAttribute('d', 'M 45 ' + y1 + ' C 220 ' + (y1 - 150) + ' 320 ' + (y1 + 160) + ' 490 ' + (y1 + 28) + ' S 755 ' + (y2 - 145) + ' 900 ' + y2 + ' S 1070 ' + (y2 + 125) + ' 1180 ' + (y2 - 18));
-      stream.setAttribute('fill', 'none');
-      stream.setAttribute('stroke', color);
-      stream.setAttribute('stroke-width', '1');
-      stream.setAttribute('opacity', activeCategory === 'ALL' || activeCategory === category.id ? '.17' : '.035');
-      svg.appendChild(stream);
-      for (let index = 0; index < count; index += 1) {
-        const u = random();
-        const x = 30 + u * 1140;
-        const curve = y1 + Math.sin(u * Math.PI * 2.2 + categoryIndex * .7) * 96 + Math.sin(u * Math.PI * 5.1 + categoryIndex) * 31;
-        const noise = (random() + random() + random() - 1.5) * 122;
-        const circle = document.createElementNS(svgNS, random() > .91 ? 'rect' : 'circle');
-        const radius = .8 + random() * 2.4;
-        if (circle.tagName.toLowerCase() === 'rect') {
-          circle.setAttribute('x', String(x));
-          circle.setAttribute('y', String(curve + noise));
-          circle.setAttribute('width', String(radius * 2));
-          circle.setAttribute('height', String(radius * 2));
-        } else {
-          circle.setAttribute('cx', String(x));
-          circle.setAttribute('cy', String(curve + noise));
-          circle.setAttribute('r', String(radius));
-        }
-        circle.setAttribute('fill', color);
-        circle.setAttribute('opacity', String((.23 + random() * .7) * (opacity === '.82' ? 1 : .32)));
-        svg.appendChild(circle);
-      }
-      if (categoryIndex < 5) {
-        const label = document.createElementNS(svgNS, 'text');
-        label.setAttribute('x', String(570));
-        label.setAttribute('y', String(118 + categoryIndex * 25));
-        label.setAttribute('fill', color);
-        label.setAttribute('font-size', '12');
-        label.setAttribute('font-family', 'Inconsolata, monospace');
-        label.setAttribute('text-anchor', 'middle');
-        label.setAttribute('opacity', opacity);
-        label.textContent = category.name || category.id;
-        svg.appendChild(label);
-      }
     });
-    scene.appendChild(svg);
-    const columns = viewport.clientWidth < 620 ? 3 : 5;
-    const rows = Math.ceil(items.length / columns);
-    items.forEach((work, index) => {
+    const nodes = items.map((work, i) => {
+      let x, y, z;
+      if (items.length <= 10) {
+        const angle = goldenAngle * i + (categories.findIndex(category => category.id === work.category) || 0) * .35;
+        z = i % 2 === 0 ? .28 : .58;
+        const ring = Math.sqrt(1 - z * z);
+        x = Math.cos(angle) * ring;
+        y = Math.sin(angle) * ring;
+      } else {
+        z = 1 - 2 * ((i + .5) / items.length);
+        const ring = Math.sqrt(Math.max(0, 1 - z * z));
+        const angle = goldenAngle * i;
+        x = Math.cos(angle) * ring;
+        y = Math.sin(angle) * ring;
+      }
       const holder = workNode(work, 'node-position map-position');
-      const column = index % columns;
-      const row = Math.floor(index / columns);
-      const left = 7 + (column + .5) * 86 / columns + (row % 2 ? 2 : -2);
-      const top = 20 + (row + .52) * 60 / Math.max(1, rows) + Math.sin(index * 1.7) * 3.3;
-      holder.style.left = left + '%';
-      holder.style.top = top + '%';
-      holder.style.setProperty('--node-order', String(20 + row));
-      holder.style.setProperty('--node-delay', Math.min(index * 28, 500) + 'ms');
-      if (work.id === focusedId) holder.classList.add('is-focused');
+      holder.style.left = '0px';
+      holder.style.top = '0px';
+      holder.style.setProperty('--node-delay', Math.min(i * 34, 520) + 'ms');
       scene.appendChild(holder);
+      return { work: work, holder: holder, unit: { x: x, y: y, z: z }, focus: 0, projection: null };
     });
+    scene.appendChild(canvas);
     field.appendChild(scene);
     stageContent.appendChild(field);
-    applyOrbit();
+
+    const world = {
+      field: field,
+      scene: scene,
+      canvas: canvas,
+      ctx: ctx,
+      nodes: nodes,
+      particles: particles,
+      width: 0,
+      height: 0,
+      dpr: 1,
+      raf: 0,
+      lastTime: 0,
+      targetYaw: null,
+      targetPitch: null,
+      reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    };
+    mapWorld = world;
+
+    function resize() {
+      const rect = viewport.getBoundingClientRect();
+      world.width = Math.max(1, rect.width);
+      world.height = Math.max(1, rect.height);
+      world.dpr = Math.min(window.devicePixelRatio || 1, 1.35);
+      canvas.width = Math.round(world.width * world.dpr);
+      canvas.height = Math.round(world.height * world.dpr);
+      canvas.style.width = world.width + 'px';
+      canvas.style.height = world.height + 'px';
+      ctx.setTransform(world.dpr, 0, 0, world.dpr, 0, 0);
+    }
+
+    function project(point, lift) {
+      const w = world.width;
+      const h = world.height;
+      const rx = Math.min(w * .425, h * .76);
+      const ry = Math.min(h * .415, w * .42);
+      const rz = Math.min(h * .44, w * .38);
+      const scale3d = 1 + (lift || 0);
+      let x = point.x * rx * scale3d;
+      let y = point.y * ry * scale3d;
+      let z = point.z * rz * scale3d;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const x1 = x * cy + z * sy;
+      const z1 = -x * sy + z * cy;
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const y2 = y * cp - z1 * sp;
+      const z2 = y * sp + z1 * cp;
+      const camera = Math.max(w, h) * 2.65;
+      const perspective = camera / Math.max(camera * .45, camera - z2);
+      return {
+        x: w * .5 + panX + x1 * perspective * zoom,
+        y: h * .51 + panY + y2 * perspective * zoom,
+        depth: z2,
+        scale: perspective * zoom,
+        visible: z2 > -rz * .12
+      };
+    }
+
+    function traceSpherePath(points, color, lineWidth, alpha) {
+      ctx.beginPath();
+      let open = false;
+      points.forEach(point => {
+        const p = project(point, 0);
+        if (p.visible) {
+          if (!open) { ctx.moveTo(p.x, p.y); open = true; }
+          else ctx.lineTo(p.x, p.y);
+        } else open = false;
+      });
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.globalAlpha = alpha;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    function drawScene(time) {
+      if (!canvas.isConnected || mapWorld !== world) return;
+      resize();
+      const w = world.width, h = world.height;
+      const cx = w * .5 + panX, cy = h * .51 + panY;
+      ctx.clearRect(0, 0, w, h);
+
+      const glow = ctx.createRadialGradient(cx - w * .07, cy - h * .1, 2, cx, cy, Math.min(w, h) * .52);
+      glow.addColorStop(0, 'rgba(220,228,255,.20)');
+      glow.addColorStop(.67, 'rgba(240,240,248,.10)');
+      glow.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+
+      const meridianSamples = 84;
+      for (let latIndex = -2; latIndex <= 2; latIndex += 1) {
+        const latitude = latIndex * .33;
+        const ring = [];
+        for (let i = 0; i <= meridianSamples; i += 1) {
+          const a = i / meridianSamples * Math.PI * 2;
+          ring.push({ x: Math.cos(latitude) * Math.cos(a), y: Math.sin(latitude), z: Math.cos(latitude) * Math.sin(a) });
+        }
+        traceSpherePath(ring, '#9397a5', .7, .19);
+      }
+      for (let longitude = 0; longitude < Math.PI; longitude += Math.PI / 5) {
+        const arc = [];
+        for (let i = 0; i <= meridianSamples; i += 1) {
+          const a = -Math.PI / 2 + i / meridianSamples * Math.PI;
+          arc.push({ x: Math.cos(a) * Math.cos(longitude), y: Math.sin(a), z: Math.cos(a) * Math.sin(longitude) });
+        }
+        traceSpherePath(arc, '#a6a8b0', .65, .16);
+      }
+
+      world.particles.forEach((point, i) => {
+        const p = project(point, 0);
+        if (!p.visible) return;
+        const depth = Math.max(0, Math.min(1, .4 + p.depth / (Math.min(h * .44, w * .38) * 1.8)));
+        const radius = (.65 + ((i * 17) % 13) / 9) * Math.max(.58, Math.min(1.4, p.scale));
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = point.color;
+        ctx.globalAlpha = .22 + depth * .62;
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      const centerPoint = { x: cx, y: cy };
+      nodes.forEach(record => {
+        const focused = record.work.id === focusedId;
+        record.focus += ((focused ? .34 : 0) - record.focus) * .10;
+        const p = project(record.unit, record.focus);
+        record.projection = p;
+        if (!p.visible) return;
+        const categoryIndex = Math.max(0, categories.findIndex(category => category.id === record.work.category));
+        const color = palette[categoryIndex % palette.length];
+        ctx.beginPath();
+        ctx.moveTo(centerPoint.x, centerPoint.y);
+        const bendX = (centerPoint.x + p.x) * .5 + (p.y - centerPoint.y) * .08;
+        const bendY = (centerPoint.y + p.y) * .5 - (p.x - centerPoint.x) * .08;
+        ctx.quadraticCurveTo(bendX, bendY, p.x, p.y);
+        ctx.strokeStyle = focused ? color : '#8a8d98';
+        ctx.lineWidth = focused ? 1.5 : .8;
+        ctx.globalAlpha = focused ? .78 : .28;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, focused ? 3.2 : 2.1, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.globalAlpha = .85;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+
+      nodes.forEach(record => {
+        const p = record.projection || project(record.unit, record.focus);
+        const front = p.visible && p.x > -180 && p.x < w + 180 && p.y > -150 && p.y < h + 150;
+        const holder = record.holder;
+        holder.style.left = p.x + 'px';
+        holder.style.top = p.y + 'px';
+        holder.style.zIndex = String(Math.round(120 + p.depth));
+        holder.style.visibility = front ? 'visible' : 'hidden';
+        holder.style.pointerEvents = front ? 'auto' : 'none';
+        const scale = Math.max(.76, Math.min(1.12, .86 + p.depth / (Math.max(w, h) * 5)));
+        holder.style.transform = 'translate(-50%,-50%) scale(' + (record.work.id === focusedId ? scale * 1.08 : scale) + ')';
+      });
+    }
+
+    function animate(time) {
+      if (mapWorld !== world || !canvas.isConnected) return;
+      const delta = world.lastTime ? Math.min(40, time - world.lastTime) : 16;
+      world.lastTime = time;
+      if (!dragState && !world.reducedMotion && !dialog.open) yaw += delta * .000012;
+      if (world.targetYaw !== null) {
+        let difference = ((world.targetYaw - yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        yaw += difference * .075;
+        if (Math.abs(difference) < .004) world.targetYaw = null;
+      }
+      if (world.targetPitch !== null) {
+        pitch += (world.targetPitch - pitch) * .075;
+        if (Math.abs(world.targetPitch - pitch) < .004) world.targetPitch = null;
+      }
+      drawScene(time);
+      if (!world.reducedMotion || world.targetYaw !== null || world.targetPitch !== null) world.raf = requestAnimationFrame(animate);
+    }
+    world.draw = () => drawScene(performance.now());
+    world.fit = resize;
+    resize();
+    drawScene(performance.now());
+    if (!world.reducedMotion) world.raf = requestAnimationFrame(animate);
   }
 
   function renderPlanes(items) {
@@ -736,94 +880,8 @@
   }
 
   function applyOrbit() {
-    const room = $('.spatial-room');
-    if (!room) {
-      const map = $('.map-scene');
-      if (!map) return;
-      map.style.transform = 'translate3d(' + panX + 'px,' + panY + 'px,0) scale(' + zoom + ')';
-      document.querySelectorAll('.map-position').forEach((holder, index) => {
-        holder.classList.remove('is-back-side', 'is-occluded');
-        holder.style.setProperty('--focus-x', '0px');
-        holder.style.setProperty('--focus-y', '0px');
-        holder.style.setProperty('--focus-z', '0px');
-        const selected = holder.classList.contains('is-focused');
-        holder.style.zIndex = String(selected ? 7000 : 20 + index);
-        holder.style.transform = 'translate(-50%,-50%) scale(' + (selected ? '1.07' : '1') + ')';
-      });
-      return;
-    }
-    room.style.transform = 'translate3d(' + panX + 'px,' + panY + 'px,0) rotateX(' + pitch + 'deg) rotateZ(' + yaw + 'deg) scale(' + zoom + ')';
-    const yawRad = yaw * Math.PI / 180;
-    const pitchRad = pitch * Math.PI / 180;
-    const focusDistance = 150;
-    const focusedOffsets = new Map();
-    const cameraDepths = new Map();
-    document.querySelectorAll('.node-position').forEach(holder => {
-      holder.classList.remove('is-occluded');
-      const x = Number(holder.dataset.sphereX || 0);
-      const y = Number(holder.dataset.sphereY || 0);
-      const z = Number(holder.dataset.sphereZ || 0);
-      const isFocused = holder.classList.contains('is-focused');
-      const baseCameraY = Math.sin(yawRad) * x + Math.cos(yawRad) * y;
-      const baseCameraDepth = Math.sin(pitchRad) * baseCameraY + Math.cos(pitchRad) * z;
-      const distance = isFocused ? Math.max(85, Math.min(280, focusDistance - baseCameraDepth)) : 0;
-      const focusX = Math.sin(yawRad) * Math.sin(pitchRad) * distance;
-      const focusY = Math.cos(yawRad) * Math.sin(pitchRad) * distance;
-      const focusZ = Math.cos(pitchRad) * distance;
-      holder.classList.toggle('is-back-side', !isFocused && baseCameraDepth < -10);
-      holder.style.setProperty('--focus-x', focusX + 'px');
-      holder.style.setProperty('--focus-y', focusY + 'px');
-      holder.style.setProperty('--focus-z', focusZ + 'px');
-      const pointX = x + focusX;
-      const pointY = y + focusY;
-      const pointZ = z + focusZ;
-      const cameraY = Math.sin(yawRad) * pointX + Math.cos(yawRad) * pointY;
-      const cameraDepth = Math.sin(pitchRad) * cameraY + Math.cos(pitchRad) * pointZ;
-      holder.style.zIndex = String(Math.round(cameraDepth * 10 + 3000));
-      const billboard = $('.node-drift', holder);
-      if (billboard) billboard.style.transform = 'rotateZ(' + (-yaw) + 'deg) rotateX(' + (-pitch) + 'deg)';
-      const workId = holder.querySelector('.work-node')?.dataset.workId;
-      focusedOffsets.set(workId, { x: focusX, y: focusY, z: focusZ, active: isFocused });
-      cameraDepths.set(workId, cameraDepth);
-    });
-    orbitLinks.forEach((linkData, id) => {
-      const focus = focusedOffsets.get(id) || { x: 0, y: 0, z: 0 };
-      const dx = linkData.x + focus.x;
-      const dy = linkData.y + focus.y;
-      const dz = linkData.z + focus.z;
-      const length = Math.hypot(dx, dy, dz) || 1;
-      const angleZ = Math.atan2(dy, dx);
-      const angleY = Math.asin(Math.max(-1, Math.min(1, -dz / length)));
-      const cameraY = Math.sin(yawRad) * dx + Math.cos(yawRad) * dy;
-      const cameraDepth = Math.sin(pitchRad) * cameraY + Math.cos(pitchRad) * dz;
-      linkData.element.classList.toggle('is-back-side', !focus.active && cameraDepth < -10);
-      linkData.element.style.left = linkData.centerX + 'px';
-      linkData.element.style.top = linkData.centerY + 'px';
-      linkData.element.style.width = length + 'px';
-      linkData.element.style.transform = 'rotateZ(' + angleZ + 'rad) rotateY(' + angleY + 'rad)';
-      linkData.element.style.zIndex = String(Math.round(cameraDepth * 5 + 1000));
-    });
-    const viewportRect = viewport.getBoundingClientRect();
-    const projectedCards = Array.from(document.querySelectorAll('.node-position'))
-      .filter(holder => !holder.classList.contains('is-back-side'))
-      .map(holder => {
-        const workId = holder.querySelector('.work-node')?.dataset.workId;
-        return { holder, workId, rect: holder.getBoundingClientRect(), depth: cameraDepths.get(workId) || 0, focused: Boolean(focusedOffsets.get(workId)?.active) };
-      })
-      .sort((a, b) => Number(b.focused) - Number(a.focused) || b.depth - a.depth);
-    const visibleRects = [];
-    const occludedIds = new Set();
-    projectedCards.forEach(card => {
-      const centerX = card.rect.left + card.rect.width / 2;
-      const centerY = card.rect.top + card.rect.height / 2;
-      const insideViewport = centerX >= viewportRect.left && centerX <= viewportRect.right && centerY >= viewportRect.top && centerY <= viewportRect.bottom;
-      const covered = visibleRects.some(rect => centerX >= rect.left && centerX <= rect.right && centerY >= rect.top && centerY <= rect.bottom);
-      if (!card.focused && (!insideViewport || covered)) {
-        card.holder.classList.add('is-occluded');
-        occludedIds.add(card.workId);
-      } else visibleRects.push(card.rect);
-    });
-    orbitLinks.forEach((linkData, id) => linkData.element.classList.toggle('is-occluded', occludedIds.has(id)));
+    if (!mapWorld || !mapWorld.canvas.isConnected) return;
+    mapWorld.draw();
   }
 
   function movePlayer(dx, dy) {
@@ -881,25 +939,28 @@
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
 
   viewport.addEventListener('pointerdown', event => {
-    if (mode !== '3d' || event.target.closest('button') || event.pointerType === 'touch') return;
-    dragMode = 'pan';
+    if (mode !== '3d' || event.target.closest('button')) return;
+    dragMode = event.shiftKey || event.button === 2 ? 'pan' : 'orbit';
     dragState = { x: event.clientX, y: event.clientY, yaw: yaw, pitch: pitch, panX: panX, panY: panY };
     viewport.classList.add('is-manipulating');
-    viewport.setPointerCapture(event.pointerId);
+    if (viewport.setPointerCapture) viewport.setPointerCapture(event.pointerId);
   });
   viewport.addEventListener('pointermove', event => {
     if (!dragState || mode !== '3d') return;
-    if (event.buttons === 0) {
+    if (event.buttons === 0 && event.pointerType !== 'touch') {
       dragState = null;
       viewport.classList.remove('is-manipulating');
       return;
     }
+    const dx = event.clientX - dragState.x;
+    const dy = event.clientY - dragState.y;
     if (dragMode === 'pan') {
-      panX = dragState.panX + event.clientX - dragState.x;
-      panY = dragState.panY + event.clientY - dragState.y;
+      panX = dragState.panX + dx;
+      panY = dragState.panY + dy;
     } else {
-      panX = dragState.panX + event.clientX - dragState.x;
-      panY = dragState.panY + event.clientY - dragState.y;
+      yaw = dragState.yaw + dx * .0042;
+      pitch = Math.max(-1.12, Math.min(1.12, dragState.pitch + dy * .0033));
+      if (mapWorld) { mapWorld.targetYaw = null; mapWorld.targetPitch = null; }
     }
     applyOrbit();
   });
@@ -909,15 +970,7 @@
   viewport.addEventListener('wheel', event => {
     if (mode !== '3d' || (!event.ctrlKey && !event.metaKey)) return;
     event.preventDefault();
-    const rect = viewport.getBoundingClientRect();
-    const room = $('.spatial-room');
-    if (room) {
-      const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width - 0.05) / 0.9 * 100));
-      const y = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height - 0.03) / 0.94 * 100));
-      room.style.transformOrigin = x + '% ' + y + '%';
-    }
     setZoom(zoom - Math.sign(event.deltaY) * .1);
-    applyOrbit();
   }, { passive: false });
   viewport.addEventListener('click', event => {
     if (mode !== '3d' || event.target.closest('button')) return;
