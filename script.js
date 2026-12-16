@@ -21,6 +21,7 @@ menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
 
   const label = cursor.querySelector('.cursor-label');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const WALK_SPEED = reduceMotion ? .34 : .72;
   const canvas = document.createElement('canvas');
   canvas.className = 'liquid-cursor-canvas';
   canvas.setAttribute('aria-hidden', 'true');
@@ -60,17 +61,17 @@ menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
         const py = originY + (foot.y - originY) * progress + perpendicularY * bend;
         return { x: px, y: py, oldX: px, oldY: py };
       });
-      const gaitPhaseOffset = armIndex % 2 === 0 ? 0 : 360;
+      const gaitPhaseOffset = armIndex % 2 === 0 ? 0 : 320;
       return {
         angle, index: armIndex, nodes, foot, step: null,
         nextStepAt: time, gaitPhaseOffset,
-        lastGaitBeat: Math.floor((time + gaitPhaseOffset) / 720)
+        lastGaitBeat: Math.floor((time + gaitPhaseOffset) / 640)
       };
     });
   }
 
   function stepFoot(arm, time) {
-    const cadence = 720;
+    const cadence = 640;
     const reach = 54 + arm.index % 2 * 3;
     const target = {
       x: pointer.x + Math.cos(arm.angle) * reach,
@@ -79,16 +80,21 @@ menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
     const distance = Math.hypot(target.x - arm.foot.x, target.y - arm.foot.y);
     const gaitBeat = Math.floor((time + arm.gaitPhaseOffset) / cadence);
     const gaitPhase = ((time + arm.gaitPhaseOffset) % cadence) / cadence;
-    const walkingStep = gaitBeat !== arm.lastGaitBeat && gaitPhase < .25;
-    if (!arm.step && (distance > 13 || walkingStep) && time >= arm.nextStepAt) {
-      const stride = distance > 13 ? 0 : (gaitBeat % 2 === 0 ? 9 : -9);
+    const walkingStep = gaitBeat !== arm.lastGaitBeat && gaitPhase < .32;
+    if (!arm.step && pointer.speed > .1 && walkingStep && time >= arm.nextStepAt) {
+      const stride = gaitBeat % 2 === 0 ? 8 : -8;
       const sideX = -Math.sin(arm.angle);
       const sideY = Math.cos(arm.angle);
+      const velocity = Math.hypot(pointer.vx, pointer.vy) || 1;
+      const lead = Math.min(18, pointer.speed * 18);
       arm.step = {
         from: { ...arm.foot },
-        to: { x: target.x + sideX * stride, y: target.y + sideY * stride },
+        to: {
+          x: target.x + sideX * stride + pointer.vx / velocity * lead,
+          y: target.y + sideY * stride + pointer.vy / velocity * lead
+        },
         start: time,
-        duration: Math.max(155, 215 - pointer.speed * 45)
+        duration: Math.max(260, 360 - pointer.speed * 75)
       };
       arm.lastGaitBeat = gaitBeat;
     }
@@ -294,23 +300,23 @@ menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
     const distance = Math.hypot(dx, dy);
     if (pointer.mode === 'click' && distance < 10) {
       pointer.mode = 'wander';
-      pointer.nextWanderAt = time + 600 + Math.random() * 700;
+      pointer.nextWanderAt = time + 900 + Math.random() * 1100;
       label.textContent = 'WALK';
     } else if (pointer.mode === 'wander' && distance < 12) {
       if (!pointer.nextWanderAt) pointer.nextWanderAt = time + 550 + Math.random() * 1200;
       else if (time >= pointer.nextWanderAt) chooseRandomGoal();
     }
 
-    const maxSpeed = reduceMotion ? 1.05 : 2.05;
-    const desiredSpeed = distance > 2 ? Math.min(maxSpeed, Math.sqrt(distance) * .13) : 0;
+    const maxSpeed = WALK_SPEED;
+    const desiredSpeed = distance > 2 ? Math.min(maxSpeed, Math.sqrt(distance) * .075) : 0;
     const desiredVX = distance > 2 ? dx / distance * desiredSpeed : 0;
     const desiredVY = distance > 2 ? dy / distance * desiredSpeed : 0;
-    const response = Math.min(.28, (reduceMotion ? .085 : .115) * frameScale);
+    const response = Math.min(.28, (reduceMotion ? .06 : .075) * frameScale);
     pointer.vx += (desiredVX - pointer.vx) * response;
     pointer.vy += (desiredVY - pointer.vy) * response;
     pointer.x += pointer.vx * frameScale;
     pointer.y += pointer.vy * frameScale;
-    pointer.speed = Math.min(1, Math.hypot(pointer.vx, pointer.vy) / 2.05);
+    pointer.speed = Math.min(1, Math.hypot(pointer.vx, pointer.vy) / WALK_SPEED);
     if (distance < 2 && Math.hypot(pointer.vx, pointer.vy) < .13) {
       pointer.x = pointer.goalX;
       pointer.y = pointer.goalY;
@@ -398,7 +404,7 @@ menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
     for (let attempt = 0; attempt < 8; attempt++) {
       x = margin + Math.random() * Math.max(1, width - margin * 2);
       y = top + Math.random() * Math.max(1, bottom - top);
-      if (Math.hypot(x - pointer.x, y - pointer.y) > 130) break;
+      if (Math.hypot(x - pointer.x, y - pointer.y) > 180) break;
     }
     pointer.goalX = x;
     pointer.goalY = y;
