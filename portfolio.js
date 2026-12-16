@@ -960,7 +960,9 @@
       categories = Array.isArray(data.categories) ? data.categories : window.PortfolioData.DEFAULT_CATEGORIES;
       works = Array.isArray(data.works) ? data.works : [];
       const requestedCategory = new URLSearchParams(location.search).get('category');
-      if (requestedCategory && categories.some(category => category.id === requestedCategory)) activeCategory = requestedCategory;
+      activeCategory = requestedCategory && categories.some(category => category.id === requestedCategory)
+        ? requestedCategory
+        : ((categories[0] && categories[0].id) || 'ALL');
       renderFilters();
       selectedId = (works.find(work => work.type === 'project') || works[0] || {}).id || '';
       renderAll();
