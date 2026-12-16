@@ -10,14 +10,14 @@ menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
   button.setAttribute('aria-expanded', 'false');
 }));
 
-if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+{
   const cursor = document.getElementById('portfolio-cursor') || document.createElement('div');
   cursor.id = 'portfolio-cursor';
   cursor.className = 'portfolio-cursor';
   cursor.setAttribute('aria-hidden', 'true');
   cursor.innerHTML = '<span class="cursor-mark"></span><span class="cursor-label">WALK</span>';
   document.body.append(cursor);
-  document.body.classList.add('liquid-cursor-enabled');
+  document.body.classList.add('liquid-creature-enabled');
 
   const label = cursor.querySelector('.cursor-label');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -26,7 +26,7 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   canvas.setAttribute('aria-hidden', 'true');
   document.body.append(canvas);
   const ctx = canvas.getContext('2d', { alpha: true });
-  const pointer = { x: 0, y: 0, targetX: 0, targetY: 0, speed: 0, lastX: null, lastY: null, lastTime: 0, frame: 0, lastFrame: 0, visible: false, arms: [] };
+  const pointer = { x: 0, y: 0, goalX: 0, goalY: 0, vx: 0, vy: 0, speed: 0, frame: 0, lastFrame: 0, visible: true, initialized: false, mode: 'wander', nextWanderAt: 0, arms: [] };
   const nodeCount = 16;
   const spacing = 4.1;
   const armAngles = [.35, 1.05, 2.1, 2.79];
@@ -281,16 +281,41 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   }
 
   function animate(time) {
-    if (!pointer.visible) {
+    if (document.hidden) {
       pointer.frame = 0;
-      ctx.clearRect(0, 0, width, height);
+      pointer.lastFrame = 0;
       return;
     }
     const frameScale = pointer.lastFrame ? Math.min(1.7, (time - pointer.lastFrame) / 16.67) : 1;
     pointer.lastFrame = time;
-    const easing = reduceMotion ? .62 : .38;
-    pointer.x += (pointer.targetX - pointer.x) * easing;
-    pointer.y += (pointer.targetY - pointer.y) * easing;
+
+    const dx = pointer.goalX - pointer.x;
+    const dy = pointer.goalY - pointer.y;
+    const distance = Math.hypot(dx, dy);
+    if (pointer.mode === 'click' && distance < 10) {
+      pointer.mode = 'wander';
+      pointer.nextWanderAt = time + 600 + Math.random() * 700;
+      label.textContent = 'WALK';
+    } else if (pointer.mode === 'wander' && distance < 12) {
+      if (!pointer.nextWanderAt) pointer.nextWanderAt = time + 550 + Math.random() * 1200;
+      else if (time >= pointer.nextWanderAt) chooseRandomGoal();
+    }
+
+    const maxSpeed = reduceMotion ? 1.05 : 2.05;
+    const desiredSpeed = distance > 2 ? Math.min(maxSpeed, Math.sqrt(distance) * .13) : 0;
+    const desiredVX = distance > 2 ? dx / distance * desiredSpeed : 0;
+    const desiredVY = distance > 2 ? dy / distance * desiredSpeed : 0;
+    const response = Math.min(.28, (reduceMotion ? .085 : .115) * frameScale);
+    pointer.vx += (desiredVX - pointer.vx) * response;
+    pointer.vy += (desiredVY - pointer.vy) * response;
+    pointer.x += pointer.vx * frameScale;
+    pointer.y += pointer.vy * frameScale;
+    pointer.speed = Math.min(1, Math.hypot(pointer.vx, pointer.vy) / 2.05);
+    if (distance < 2 && Math.hypot(pointer.vx, pointer.vy) < .13) {
+      pointer.x = pointer.goalX;
+      pointer.y = pointer.goalY;
+      pointer.vx = pointer.vy = 0;
+    }
     cursor.style.transform = 'translate3d(' + pointer.x + 'px,' + pointer.y + 'px,0)';
 
     if (!pointer.arms.length) seedArms(pointer.x, pointer.y, time);
@@ -364,57 +389,50 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     if (!pointer.frame) pointer.frame = requestAnimationFrame(animate);
   }
 
+  function chooseRandomGoal() {
+    const margin = 28;
+    const top = Math.min(76, Math.max(16, height * .12));
+    const bottom = Math.max(top + 1, height - 34);
+    let x = pointer.x;
+    let y = pointer.y;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      x = margin + Math.random() * Math.max(1, width - margin * 2);
+      y = top + Math.random() * Math.max(1, bottom - top);
+      if (Math.hypot(x - pointer.x, y - pointer.y) > 130) break;
+    }
+    pointer.goalX = x;
+    pointer.goalY = y;
+    pointer.mode = 'wander';
+    pointer.nextWanderAt = 0;
+  }
+
+  function setWalkDestination(x, y) {
+    const margin = 16;
+    pointer.goalX = Math.max(margin, Math.min(width - margin, x));
+    pointer.goalY = Math.max(margin, Math.min(height - margin, y));
+    pointer.mode = 'click';
+    pointer.nextWanderAt = 0;
+    label.textContent = 'FOLLOW';
+  }
+
   resizeCanvas();
   window.addEventListener('resize', resizeCanvas, { passive: true });
+  pointer.x = width * .5;
+  pointer.y = height * .48;
+  pointer.initialized = true;
+  chooseRandomGoal();
+  cursor.classList.add('is-visible');
+  startAnimation();
 
-  document.addEventListener('pointermove', event => {
-    if (event.pointerType === 'touch') return;
-    pointer.targetX = event.clientX;
-    pointer.targetY = event.clientY;
-    const now = performance.now();
-    if (pointer.lastX !== null) {
-      const dx = event.clientX - pointer.lastX;
-      const dy = event.clientY - pointer.lastY;
-      const distance = Math.hypot(dx, dy);
-      if (distance > 0) {
-        pointer.speed = Math.min(1, distance / Math.max(8, now - pointer.lastTime) / 2.1);
-      }
-    } else {
-      pointer.x = pointer.targetX;
-      pointer.y = pointer.targetY;
-    }
-    pointer.lastX = event.clientX;
-    pointer.lastY = event.clientY;
-    pointer.lastTime = now;
-    pointer.visible = true;
-    startAnimation();
-    cursor.classList.add('is-visible');
-
-    const target = event.target.closest && event.target.closest('a,button,[role="button"],.work-node,input,textarea,select,summary');
-    const inPortfolio = event.target.closest && event.target.closest('.gallery-viewport');
-    cursor.classList.toggle('is-open', Boolean(target));
-    label.textContent = target ? 'TOUCH' : inPortfolio ? 'CLING' : 'WALK';
+  // A click or phone tap becomes a destination; the little creature walks there at its own pace.
+  document.addEventListener('click', event => {
+    setWalkDestination(event.clientX, event.clientY);
   }, { passive: true });
 
-  document.addEventListener('pointerdown', event => {
-    if (event.pointerType === 'touch') return;
-    const target = event.target.closest && event.target.closest('a,button,[role="button"],input,textarea,select');
-    cursor.classList.toggle('is-dragging', !target);
-  });
-  document.addEventListener('pointerup', () => cursor.classList.remove('is-dragging'));
-  document.addEventListener('pointercancel', () => cursor.classList.remove('is-dragging'));
-  window.addEventListener('blur', () => {
-    cursor.classList.remove('is-visible', 'is-dragging', 'is-open');
-    pointer.visible = false;
-    pointer.lastFrame = 0;
-  });
-  window.addEventListener('pointerleave', () => {
-    cursor.classList.remove('is-visible', 'is-dragging', 'is-open');
-    pointer.visible = false;
-    pointer.speed = 0;
-    pointer.lastX = pointer.lastY = null;
-    pointer.lastFrame = 0;
-    pointer.arms = [];
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      pointer.lastFrame = 0;
+      startAnimation();
+    }
   });
 }
-
