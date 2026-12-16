@@ -327,6 +327,6 @@
   .map-position .node-field{padding:0 3px 3px;font-size:6px}
 }
 @media(max-width:460px){
-  .map-position .work-node{width:min(37vw,138px);min-height:86px}
-  .map-position .node-cover,.map-position .node-cover-fallback{height:48px}
+  .map-position .work-node{width:min(33vw,124px);min-height:80px}
+  .map-position .node-cover,.map-position .node-cover-fallback{height:43px}
 }
